@@ -45,7 +45,7 @@ function report(tr){
 }
 function describe(){
  const name=selected(),[ids,lo,hi,muscles]=jointsMap[name];
- $('muscles').textContent=muscles;$('angleTitle').textContent=name+' angle';
+ $('muscles').textContent=muscles;$('angleTitle').textContent=names[name]+' · bucaq';
  $('limits').textContent='Cycle settings · ≥'+hi+'° → ≤'+lo+'° → ≥'+hi+'°. Demo thresholds only.';
  $('guide').textContent='Kameraya yaxın olan tərəfi seç. Kadrda yalnız bir nəfər olsun.';
  for(const [key,b] of cells){b.classList.toggle('active',key===name+$('side').value);const a=tracks.get(key)?.latest.angle;b.textContent=a==null?'—':Math.round(a)+'°'}
@@ -63,18 +63,12 @@ function analyze(points,w,h){
 }
 function simulate(t){
  if(coachMode()&&currentProfile())return balanceDemo(t,coachMode());if(coachMode())return simulateForm(t);
- const [indices,lo,hi]=jointsMap[selected()];
- const a=((hi+lo)/2+((hi-lo)/2+12)*Math.cos(t*Math.PI/2))*Math.PI/180;
- const k=[500,294],h=[330,162],dir=Math.atan2(h[1]-k[1],h[0]-k[0])-a;
- const f=[k[0]+218*Math.cos(dir),k[1]+218*Math.sin(dir)];
- const hide=t%12>=5&&t%12<6.4;
- bg();line(ctx,[h,k],'#225151',51);
- if(!hide){line(ctx,[k,f],'#225151',40);line(ctx,[f,[f[0]+53,f[1]+8]],'#225151',25)}
- else{line(ctx,[h,k],mint,6);joint(...h,11,white);joint(...k,11,white);ctx.fillStyle='#ffd3a0';ctx.font='22px Segoe UI';ctx.fillText('Simulated tracking gap',345,461)}
- const p=[],offset=$('side').value==='left'?0:1;
- [h,k,f].forEach(([x,y],i)=>p[offset+indices[i]]={x:x/960,y:y/600,visibility:i===2&&hide?.1:1});
- const r=measure(p,$('side').value,960,600,selected());
- cells.get(selected()+$('side').value).textContent=hide?'—':Math.round(r.angle)+'°';return r
+ const name=selected(),side=$('side').value,pose=demoPose(name,side,t);
+ drawDemo(name,pose);
+ const points=[];
+ jointsMap[name][0].forEach((id,i)=>{points[id+Number(side==='right')]=pose.points[i]});
+ const r=measure(points,side,960,600,name);
+ cells.get(name+side).textContent=r.angle==null?'—':Math.round(r.angle)+'°';return r
 }
 function graph(t){
  g.clearRect(0,0,720,360);g.font='23px Segoe UI';g.fillStyle='#526866';
@@ -91,12 +85,11 @@ function frame(r,t,scale=1,ox=0,oy=0){
  if(r.coords){
   const pts=r.coords.map(([x,y])=>[x*scale+ox,y*scale+oy]);
   line(ctx,pts,'#0a3036',12);line(ctx,pts,mint,6);
-  pts.forEach(([x,y],i)=>{joint(x,y,13,'#073339');joint(x,y,9,white);
-   if(mode==='demo'&&!coachMode()){ctx.fillStyle=white;ctx.font='21px Segoe UI';ctx.fillText(labels()[i],x+22,y-15)}})
+  pts.forEach(([x,y],i)=>{joint(x,y,15,'#073339');joint(x,y,10,i===1?'#ffd17a':white)})
  }
  coachOverlay(scale,ox,oy);coachView();announceFrame(r,t);
- let txt=r.reason|| (mode==='demo'?'Demo · Generated points, including a tracking gap.':'Tracking · '+$('side').value+' '+selected().toLowerCase());
- if(mode==='demo'&&r.reason)txt='Demo · '+r.reason;
+ let txt=r.reason|| (mode==='demo'?'Demo · '+demoSpec[selected()].label:'Tracking · '+$('side').value+' '+selected().toLowerCase());
+ if(mode==='demo'&&r.reason)txt='Demo · Bir nöqtə itdi. Bucağın hesablanması dayandırıldı.';
  if(coachMode())txt=mode==='demo'?'Demo · süni nümunə. Gündəliyə yazılmır.':r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
  if($('state').textContent!==txt)status(txt,!!r.reason);
  $('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';
@@ -137,7 +130,7 @@ function tick(now){
 let tracker;
 async function start(source,file){
  stop();reset();const token=gen;$('stop').disabled=false;
- $('tag').textContent=source==='demo'?'SIMULATED DATA':source.toUpperCase();
+ $('tag').textContent=source==='demo'?'DEMO':source.toUpperCase();
  $('model').textContent=source==='demo'?'Synthetic landmarks':'Loading MediaPipe…';
  try{
   if(source!=='demo'){
@@ -150,7 +143,7 @@ async function start(source,file){
    }else{url=URL.createObjectURL(file);video.src=url}
    await video.play();if(token!==gen)return
   }
-  $('jointNote').textContent=source==='demo'?'Simulation · only the selected joint is generated.':'Choose a reading to review its trace and tracking flags.';
+  $('jointNote').textContent=source==='demo'?'Demo · Oynağı və tərəfi dəyişmək üçün cədvəldən seç.':'Choose a reading to review its trace and tracking flags.';
   mode=source;refreshCoach();voiceReset();$('pause').disabled=false;raf=requestAnimationFrame(tick);
  }catch(e){if(token===gen){modelPromise=null;fail(e)}}
 }
@@ -161,7 +154,7 @@ $('stop').onclick=stop;$('side').onchange=$('which').onchange=changeFocus;
 function changeFocus(){
  if(routineJoint()!==selected())$('routine').value='';
  
- if(mode==='demo'){reset();bg();refreshCoach();voiceReset();if(paused)status('Resume to run the new demonstration.');return}
+ if(mode==='demo'){reset();refreshCoach();voiceReset();lastTime=0;frame(simulate(0),0);if(paused)status('Fasilə · '+names[selected()]+'. Hərəkət üçün davam et.');return}
  if(mode==='idle'&&rows[0]?.source==='demo'){start('demo');return}
  bindTrack();refreshCoach();voiceReset();const tr=focusTrack(),r=tr.latest, t=rows.at(-1)?.t||0;
  if(mode!=='idle'&&video.videoWidth&&video.readyState>=2){

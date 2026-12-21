@@ -1,6 +1,6 @@
 function balanceDemo(t,c){
  const p=[],u=t%4,phase=Math.min(1,Math.max(0,(u-1)/2.5)),lift=Math.sin(phase*Math.PI)**2,bad=Math.floor(t/4)%2===1;
- const putP=(i,x,y)=>p[i]={x:x/960,y:y/600,visibility:1};
+ const putP=(i,x,y)=>p[i]={x:(!both&&side==='right'&&type==='Lunge'?960-x:x)/960,y:y/600,visibility:1};
  const type=c.type,{both}=profiles[type],side=$('side').value;
  for(const i of both?[0,1]:[side==='left'?0:1]){
  const dir=i?-1:1,x=480+(both?dir*76:0),leg=type==='Squat'||type==='Lunge',v=lift*(bad&&i&&type==='Squat'?.57:1);

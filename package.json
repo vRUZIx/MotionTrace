@@ -4,6 +4,6 @@
   "scripts": {
     "build": "node build.cjs",
     "start": "node build.cjs && node host.cjs",
-    "test": "node test.cjs && node diary.test.cjs && node daily.test.cjs && node form.test.cjs && node balance.test.cjs && node voice.test.cjs"
+    "test": "node test.cjs && node diary.test.cjs && node daily.test.cjs && node form.test.cjs && node balance.test.cjs && node voice.test.cjs && node demo.test.cjs"
   }
 }

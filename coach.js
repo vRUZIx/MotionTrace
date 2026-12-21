@@ -67,8 +67,8 @@ function refreshCoach(){
  coachView(true)
 }
 $('routine').onchange=()=>{
- if($('routine').value){$('which').value=routineJoint();changeFocus()}
- refreshCoach()
+ if($('routine').value)$('which').value=routineJoint();
+ changeFocus();refreshCoach()
 };
 $('coachSave').onclick=()=>$('attachSession').click();
 function dayForm(list,say){
@@ -84,7 +84,7 @@ function simulateForm(t){
  const tr=focusTrack(),knee=tr.name==='Knee',p=[],o=tr.side==='left'?0:1;
  const u=t%4,phase=Math.min(1,Math.max(0,(u-1)/2.5)),lift=Math.sin(phase*Math.PI)**2;
  const bad=Math.floor(t/4)%2===1;
- const set=(id,x,y)=>p[id+o]={x:x/960,y:y/600,visibility:1};
+ const set=(id,x,y)=>p[id+o]={x:(o?960-x:x)/960,y:y/600,visibility:1};
  const rad=d=>d*Math.PI/180;
  set(23,360,315);set(11,360+(knee&&bad?90*lift:0),112);
  if(knee){
