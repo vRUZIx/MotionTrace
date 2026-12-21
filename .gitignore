@@ -1,0 +1,11 @@
+/pwa/
+/MotionTrace_Rehab.html
+*.zip
+*.csv
+*.mp4
+*.mov
+*.webm
+MotionTrace-*.json
+.env*
+node_modules/
+.DS_Store

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('node:vm');
+const ctx={};vm.createContext(ctx);for(const f of ['diary.js','daily.js'])vm.runInContext(fs.readFileSync(f,'utf8'),ctx);
+const d='2026-12-20',p={from:d,week:[0],minutes:30};
+const x={day:d,minutes:12,reps:8,pain:2,side:'left'};
+const run=(records=[],plans=[p])=>ctx.dailyReport(d,plans,records,r=>r.side);
+assert.equal(run().pct,null);assert.equal(run([x]).pct,40);assert.equal(run([x,x]).pct,80);
+assert.equal(run([x,x,x]).pct,120);assert.equal(run([x],[]).goal,null);
+assert.equal(run([x],[{...p,week:[1]}]).goal,null);
+assert.equal(run([x],[{from:d,week:[0]}]).pct,null);
+assert.equal(run([x,{...x,minutes:null}]).minutes.missing,1);
+assert.equal(run([{...x,minutes:null}]).pct,null);
+assert.equal(run([x],[p,{...p,from:'2026-12-21',minutes:15}]).goal,30);
+const a=run([{...x,day:'2026-12-18',pain:4},{...x,day:'2026-12-19',side:'right'},x,x]);
+assert.equal(a.prev.day,'2026-12-18');assert.equal(a.differences[2],'-2 ağrı balı');
+console.log('12 daily checks passed');

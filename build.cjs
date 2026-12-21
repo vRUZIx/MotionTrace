@@ -1,0 +1,14 @@
+const fs=require('node:fs'),read=p=>fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'');
+let assets={};
+for(const [k,v] of Object.entries({bundle:'vision_bundle.mjs',loader:'wasm/vision_wasm_internal.js',wasm:'wasm/vision_wasm_internal.wasm',model:'pose.task'}))
+ assets[k]=fs.readFileSync('vendor/'+v).toString('base64');
+const html=read('index.html').replace('lang="en"','lang="az"').replace('initial-scale=1','initial-scale=1,viewport-fit=cover').replace('Motion study','Reabilitasiya')
+.replace('<h1>',()=>read('mobile.html')+'<h1>').replace('</main>','</div></main>')
+.replace('<button id="camera">','<select aria-label="Kamera" id="facing"><option value="user">Ön kamera</option><option value="environment">Arxa kamera</option></select><button id="camera">')
+.replace('<div class="stack">','<section style="margin-bottom:16px"><h2>Təkrarların sabitliyi</h2><p id="steady"></p><button class="primary" id="attachSession" disabled>Ölçünü gündəliyə əlavə et</button><p class="muted">CV təkrarlar arasındakı vaxtın və bucaq fərqinin nisbi dəyişkənliyidir. Aşağı dəyər daha sabit təkrarı göstərir. Bu göstərici sağalmanı və ya hərəkətin düzgünlüyünü ölçmür. İzləmə boşluqları olan intervallar hesablanmır.</p></section><div class="stack">')
+.replace('<nav><button id="open">',()=>read('coach.html')+read('speaker.html')+'<nav><button id="open">').replace('<div id="state"',()=>read('coachbox.html')+'<div id="state"')
+.replace('__LICENSE__',()=>read('LICENSE-Apache-2.0.txt')).replace('__CORE__',()=>read('core.js')+'\n'+read('diary.js')+'\n'+read('daily.js')+'\n'+read('form.js')+'\n'+read('balance.js')+'\n'+read('prompts.js')).replace('__APP__',()=>['app.js','journal.js','feedback.js','balance-ui.js','coach.js','speaker.js','connect.js'].map(read).join('\n').replace('__ASSETS__',()=>JSON.stringify(assets)));
+fs.writeFileSync('MotionTrace_Rehab.html',html);
+fs.mkdirSync('pwa',{recursive:true});
+fs.writeFileSync('pwa/index.html',html.replace('<title>','<meta name="theme-color" content="#0b3838"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./180.png"><title>'));
+for(const f of ['sw.js','manifest.webmanifest','180.png','192.png','512.png'])fs.copyFileSync(f,'pwa/'+f);

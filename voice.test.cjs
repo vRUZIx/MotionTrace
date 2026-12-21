@@ -1,0 +1,26 @@
+const vm=require('node:vm'),fs=require('fs'),assert=require('node:assert/strict');
+let events=[],active=null,els={};
+const speech={getVoices:()=>[{lang:'tr-TR',localService:true},{lang:'az-AZ',localService:true}],speak(u){events.push(u.text);active=u;u.onstart()},cancel(){active=null}};
+const $=id=>els[id]??={value:id==='voiceLang'?'auto':'both',setAttribute(){},classList:{toggle(){}}};
+const s=vm.createContext({$,put:(k,v)=>$(k).textContent=v,window:{speechSynthesis:speech},SpeechSynthesisUtterance:class{constructor(text){this.text=text}},document:{hidden:false},navigator:{},video:{ended:false},performance,clearTimeout,setTimeout,mode:'camera',paused:false,counter:{count:0},coachMode:()=>s.c});
+for(const file of ['prompts.js','speaker.js'])vm.runInContext(fs.readFileSync(file,'utf8'),s);
+const {CueTracker,cues,promptLanguage}=require('./prompts.js');
+assert.equal(promptLanguage(speech.getVoices(),'auto').code,'az');
+assert.equal(promptLanguage(speech.getVoices(),'tr').code,'tr');
+assert.equal(promptLanguage([{lang:'en-US',localService:false}],'auto'),null);
+assert.ok(Object.values(cues).every(row=>row.length===3&&row.every(Boolean)));
+s.setupSpeaker();$('voiceToggle').onclick();assert.equal(events[0],cues.on[0]);active.onend();
+const c=s.c={results:[],base:{},active:false};
+const run=t=>s.announceFrame({},t);
+run(0);assert.equal(events.at(-1),cues.ready[0]);active.onend();
+c.active=true;c.issues={inward:23};run(1);run(1.1);run(1.2);assert.equal(events.filter(x=>x===cues.inward[0]).length,1);
+c.results.push({issues:c.issues});c.active=false;run(2);assert.equal(events.at(-1),cues.inward[0]);active.onend();assert.equal(events.at(-1),'1');active.onend();
+c.active=true;run(3);assert.equal(events.at(-1),'1');
+c.results.push({issues:c.issues});c.active=false;run(4);assert.equal(events.at(-1),'2');active.onend();
+c.base=null;c.bad=true;c.live='Kameranı düz qarşına qoy.';run(5);run(5.7);run(6);assert.equal(events.at(-1),cues.front[0]);
+s.voiceReset();assert.equal(active,null);
+$('voiceMode').value='count';c.base={};c.active=true;c.issues={lean:30};run(8);c.results.push({issues:c.issues});c.active=false;run(9);assert.equal(events.at(-1),'3');active.onend();
+assert.ok(!events.includes(cues.lean[0]));
+$('voiceToggle').onclick();c.results.push({issues:{}});run(11);assert.equal(events.at(-1),'3');
+const q=new CueTracker();assert.equal(q.update(null,{count:1},1)[0].count,1);assert.deepEqual(q.update(null,{count:1},2),[]);
+console.log('18 voice checks passed')

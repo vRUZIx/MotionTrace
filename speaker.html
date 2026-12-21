@@ -1,0 +1,15 @@
+<style>
+#soundBox{background:white;border:1px solid #bfd9d2;padding:14px;border-radius:16px;margin:12px 0}
+#soundBox h2{font-size:18px;margin:0}#soundBox .row{gap:8px}#soundBox p{margin:8px 0 0;font-size:14px}
+#voiceToggle[aria-pressed=true]{background:#00685e;color:white}#soundBox select{font-size:16px;width:100%;min-width:0;margin-top:4px}#soundBox label{font-size:14px;display:block;margin-top:10px}
+#soundBox details{margin-top:8px}#voiceLine{font-weight:600;color:#075951}#voiceLine.warn{color:#983710}#soundBox summary{font-size:14px}
+</style>
+<div id="soundBox">
+<div class="row"><h2>Səsli məşqçi</h2><button type="button" id="voiceToggle" aria-pressed="false">Səsi aç</button></div>
+<div class="row"><span id="voiceDisplay" class="muted">Cihazın səsi</span><button type="button" id="voiceTest">Səsi yoxla</button></div>
+<p id="voiceLine" role="status">Təkrarları eşitmək üçün səsi aç. Düzəlişlər üçün hərəkət növünü seç.</p>
+<details><summary>Səs ayarları</summary>
+<label>Dil<select id="voiceLang"><option value="auto">Avtomatik</option><option value="az">Azərbaycan dili</option><option value="tr">Türk dili</option><option value="en">İngilis dili</option></select></label>
+<label>Nə səslənsin?<select id="voiceMode"><option value="both">Say və düzəlişlər</option><option value="count">Yalnız say</option><option value="tips">Yalnız düzəlişlər</option></select></label>
+<p>Yalnız cihazda olan səslər işlədilir. Hər təkrarda ən çox bir qısa düzəliş deyilir. Təkrarların sayı tam izlənən hərəkətlərə əsaslanır. Sərbəst rejimdə texnika yoxlanılmır.</p>
+<p>Ekranı kilidləmə və tətbiqi açıq saxla. Kamera dayanarsa səs də dayanır. Demo səsi sınaq üçündür.</p></details></div>
