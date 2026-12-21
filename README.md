@@ -1,5 +1,9 @@
 # MotionTrace
 
+[Open MotionTrace on GitHub Pages](https://vruzix.github.io/MotionTrace/)
+
+The [Pages workflow](.github/workflows/pages.yml) tests and builds each push to `main`, then publishes only `pwa/`. Keep **Settings → Pages → Source** set to **GitHub Actions**. The repository root contains uncompiled templates.
+
 MotionTrace is a browser-based exercise diary and movement analysis prototype. It uses MediaPipe Pose Landmarker Lite to estimate joint positions on the device. JavaScript rules compare each repetition with a starting pose, detect tracking gaps and trigger spoken cues.
 
 ## Run locally

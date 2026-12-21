@@ -21,5 +21,5 @@ pwa qovluğundakı faylları eyni qovluqda ayrıca, etibar etdiyin HTTPS saytın
 - Quraşdırma sənədi https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable
 
 ## Mənbə kodu
-Node.js ilə node test.cjs, node diary.test.cjs və node build.cjs əmrlərini işə sal. Nəticələr MotionTrace_Rehab.html və pwa qovluğudur. Yeni versiyada sw.js keş nömrəsini dəyiş. Lokal sınaq üçün node host.cjs üç dəqiqəlik http://127.0.0.1:9003/ serveri açır. Bu ünvan yalnız eyni kompüterdə işləyir.
+Node.js ilə node test.cjs, node diary.test.cjs və node build.cjs əmrlərini işə sal. Nəticələr MotionTrace_Rehab.html və pwa qovluğudur. Keş versiyası yığım zamanı avtomatik yenilənir. GitHub Pages üçün mənbə kimi GitHub Actions seç. Lokal sınaq üçün node host.cjs üç dəqiqəlik http://127.0.0.1:9003/ serveri açır. Bu ünvan yalnız eyni kompüterdə işləyir.
 

@@ -11,4 +11,8 @@ const html=read('index.html').replace('lang="en"','lang="az"').replace('initial-
 fs.writeFileSync('MotionTrace_Rehab.html',html);
 fs.mkdirSync('pwa',{recursive:true});
 fs.writeFileSync('pwa/index.html',html.replace('<title>','<meta name="theme-color" content="#0b3838"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./180.png"><title>'));
-for(const f of ['sw.js','manifest.webmanifest','180.png','192.png','512.png'])fs.copyFileSync(f,'pwa/'+f);
+for(const f of ['manifest.webmanifest','180.png','192.png','512.png'])fs.copyFileSync(f,'pwa/'+f);
+// A different worker script triggers a cache refresh after a new Pages build.
+const digest=require('node:crypto').createHash('sha256').update(read('sw.js'));
+for(const f of ['index.html','manifest.webmanifest','180.png','192.png','512.png'])digest.update(fs.readFileSync('pwa/'+f));
+fs.writeFileSync('pwa/sw.js',read('sw.js').replace('__REVISION__',digest.digest('hex').slice(0,16)));
