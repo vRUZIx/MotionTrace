@@ -11,10 +11,10 @@ h2{font-size:21px;letter-spacing:-.5px;margin:0 0 5px}#muscles{color:#076b60;fon
 <header><b><span>∿</span> MotionTrace</b><small id="privacy">● &nbsp; Cihazda saxlanır</small></header>
 <h1>Hərəkətin ölçülməsi</h1>
 <p>Oynağı və tərəfi seç. Kamerada yalnız bir nəfər görünsün. Hərəkəti kameraya paralel çək.</p>
-<nav><button id="open">Video seç</button><input hidden id="file" type="file" accept="video/*"><button id="camera">Kameranı aç</button><button id="demo">Demo</button>
+<nav><button id="open">Video seç</button><input hidden id="file" type="file" accept="video/*"><button id="camera">Kameranı aç</button><button id="demo">3D · Moti ilə demo</button>
 <label style="margin-left:auto">Oynaq &nbsp;<select id="which"></select></label><label>Tərəf &nbsp;<select id="side"><option value="left">Sol</option><option value="right">Sağ</option></select></label></nav>
 <p class="muted" id="guide"></p><div class="grid">
-<section><div class="stage"><canvas id="view" width="960" height="600"></canvas><span id="tag">SIMULATED DATA</span></div>
+<section><div class="stage"><canvas id="view" width="960" height="600"></canvas><canvas id="orbit" hidden></canvas><span id="tag">SIMULATED DATA</span></div>__ANGLES__
 <div id="state" role="status"></div>
 <div class="row"><nav><button id="pause">Pause</button><button id="stop">Dayandır</button></nav><span class="muted" id="clock"></span></div>
 </section>
@@ -47,12 +47,12 @@ h2{font-size:21px;letter-spacing:-.5px;margin:0 0 5px}#muscles{color:#076b60;fon
 <div><canvas id="lab" width="900" height="285" style="background:#0b292c;border-radius:12px"></canvas><div id="labReport" aria-live="polite" style="text-align:center;font-weight:600;padding-top:9px"></div></div>
 </section>
 <details><summary>How to interpret this prototype</summary>
-<p>Demo mode uses simulated landmarks for only the selected joint. Real video and camera use MediaPipe Pose Landmarker Lite on both sides. Angles measure the smaller angle between projected segments, with alignment at 180°. Wrist and ankle readings use the index finger and forefoot as proxies. Shoulder and hip angles are relative to the trunk. Perspective, clothing and occlusion can distort the estimate. A model can still guess a hidden joint with high confidence.</p>
+<p>Demo · Videodan götürülən hərəkət ritmi və oynaq dəyişiklikləri modelə uyğunlaşdırılıb. Bucaqlar modelə aiddir. Real video and camera use MediaPipe Pose Landmarker Lite on both sides. Angles measure the smaller angle between projected segments, with alignment at 180°. Wrist and ankle readings use the index finger and forefoot as proxies. Shoulder and hip angles are relative to the trunk. Perspective, clothing and occlusion can distort the estimate. A model can still guess a hidden joint with high confidence.</p>
 <p>A cycle requires three consecutive samples at each stage: high, low, then high. See limits for the selected joint. These are demonstration settings, not exercise targets. Missing landmarks, visibility below 0.65, points outside the frame, short segments or gaps over 0.5 seconds interrupt a cycle. A jump larger than 55° in 100 ms or less is also flagged. This heuristic may reject fast movements.</p>
 <p>CSV files contain measurements, not images. Export before switching source. Select other joints to review the same recording. Demo selection restarts the simulation. Stop releases the camera. No video is sent to a server.</p>
 </details>
 <footer>Experimental software · No assessment of exercise quality, injury or readiness to return to sport. No clinical validation.</footer>
-<details><summary>Credits &amp; licence</summary><p>Google MediaPipe Tasks Vision 0.10.22-rc.20250304 · Pose Landmarker Lite (float16, version 1). The model is used for inference only.</p><pre>__LICENSE__</pre></details>
+<details><summary>Credits &amp; licence</summary><p>Google MediaPipe Tasks Vision 0.10.22-rc.20250304 · Pose Landmarker Lite (float16, version 1). The model is used for inference only.</p><p>3D · Male Athlete Character, Mint (CC0) · https://mint.gg/free-3d-models/male-athlete-character · MotionTrace rig</p><pre>__LICENSE__</pre></details>
 <video id="video" muted playsinline></video></main>
 <script>__CORE__</script>
 <script type="module">__APP__</script></html>

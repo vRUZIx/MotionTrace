@@ -87,10 +87,10 @@ function frame(r,t,scale=1,ox=0,oy=0){
   line(ctx,pts,'#0a3036',12);line(ctx,pts,mint,6);
   pts.forEach(([x,y],i)=>{joint(x,y,15,'#073339');joint(x,y,10,i===1?'#ffd17a':white)})
  }
- coachOverlay(scale,ox,oy);coachView();announceFrame(r,t);
+ if(mode==='demo')updateOrbit(t);coachOverlay(scale,ox,oy);coachView();announceFrame(r,t);
  let txt=r.reason|| (mode==='demo'?'Demo · '+demoSpec[selected()].label:'Tracking · '+$('side').value+' '+selected().toLowerCase());
- if(mode==='demo'&&r.reason)txt='Demo · Bir nöqtə itdi. Bucağın hesablanması dayandırıldı.';
- if(coachMode())txt=mode==='demo'?'Demo · süni nümunə. Gündəliyə yazılmır.':r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
+ if(mode==='demo'&&r.reason)txt='Demo · '+r.reason;
+ if(coachMode())txt=mode==='demo'?'Demo · Videodan uyğunlaşdırılıb. Gündəliyə yazılmır.':r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
  if($('state').textContent!==txt)status(txt,!!r.reason);
  $('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';
  $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'Tracking paused':counter.phase;
@@ -104,6 +104,7 @@ function reset(){
  $('quality').textContent='';$('clock').textContent='';$('export').disabled=true;graph(0)
 }
 function stop(){
+ orbit.hidden=angles.hidden=true;realPose=null;athlete3D?.reset();
  gen++;cancelAnimationFrame(raf);video.pause();
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;
  video.removeAttribute('src');video.load();if(url)URL.revokeObjectURL(url);url=null;
@@ -116,22 +117,23 @@ function tick(now){
  try{
  if(mode==='demo'){
   demoTime+=lastTick?Math.min(100,now-lastTick)/1000:0;lastTick=now;
-  if(demoTime-lastTime>.05){lastTime=demoTime;frame(simulate(demoTime),demoTime)}
+  if(demoTime-lastTime>.05){lastTime=demoTime;frame(simulate(demoTime),demoTime)}else if(athlete3D&&!flatMode)athlete3D.pose(demoTime)
  }else if(video.readyState>=2&&video.currentTime>lastTime){
   const w=video.videoWidth,h=video.videoHeight,s=Math.min(960/w,600/h),x=(960-w*s)/2,y=(600-h*s)/2;
   lastTime=video.currentTime;
   const points=tracker.detectForVideo(video,performance.now()).landmarks[0];
   ctx.fillStyle='#092729';ctx.fillRect(0,0,960,600);ctx.drawImage(video,x,y,w*s,h*s);
+  realPose=points.worldLandmarks?.[0];updateOrbit(lastTime);
   frame(analyze(points,w,h),lastTime,s,x,y);
  }
  raf=requestAnimationFrame(tick)
  }catch(e){fail(e)}
 }
-let tracker;
+let tracker,realPose;
 async function start(source,file){
  stop();reset();const token=gen;$('stop').disabled=false;
  $('tag').textContent=source==='demo'?'DEMO':source.toUpperCase();
- $('model').textContent=source==='demo'?'Synthetic landmarks':'Loading MediaPipe…';
+ $('model').textContent=source==='demo'?'Videodan hərəkət nümunəsi':'Loading MediaPipe…';
  try{
   if(source!=='demo'){
    status('Starting the local pose model…');modelPromise??=createModel();tracker=await modelPromise;
@@ -144,7 +146,7 @@ async function start(source,file){
    await video.play();if(token!==gen)return
   }
   $('jointNote').textContent=source==='demo'?'Demo · Oynağı və tərəfi dəyişmək üçün cədvəldən seç.':'Choose a reading to review its trace and tracking flags.';
-  mode=source;refreshCoach();voiceReset();$('pause').disabled=false;raf=requestAnimationFrame(tick);
+  mode=source;flatMode=source!=='demo';refreshCoach();voiceReset();$('pause').disabled=false;raf=requestAnimationFrame(tick);
  }catch(e){if(token===gen){modelPromise=null;fail(e)}}
 }
 $('open').onclick=()=>$('file').click();

@@ -82,8 +82,7 @@ function dayForm(list,say){
 }
 function simulateForm(t){
  const tr=focusTrack(),knee=tr.name==='Knee',p=[],o=tr.side==='left'?0:1;
- const u=t%4,phase=Math.min(1,Math.max(0,(u-1)/2.5)),lift=Math.sin(phase*Math.PI)**2;
- const bad=Math.floor(t/4)%2===1;
+ const {lift}=motion(tr.name,t,true),bad=false;
  const set=(id,x,y)=>p[id+o]={x:(o?960-x:x)/960,y:y/600,visibility:1};
  const rad=d=>d*Math.PI/180;
  set(23,360,315);set(11,360+(knee&&bad?90*lift:0),112);
@@ -95,5 +94,5 @@ function simulateForm(t){
  }
  const r=measure(p,tr.side,960,600,tr.name);
  tr.coach.step(observation(p,960,600,tr,r),t);
- bg();cells.get(tr.name+tr.side).textContent=Math.round(r.angle)+'°';return r
+ bg();athleteRoutine(p,tr.name,bad);cells.get(tr.name+tr.side).textContent=Math.round(r.angle)+'°';return r
 }
