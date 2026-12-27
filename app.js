@@ -39,9 +39,9 @@ function bindTrack(){
 }
 function report(tr){
  const {coverage,range,top,interruptions,total}=tr.summary();
- $('statsTitle').textContent='Tracking report · '+tr.side+' '+tr.name.toLowerCase();
+ $('statsTitle').textContent='İzləmə hesabatı · '+(tr.side==='left'?'Sol ':'Sağ ')+names[tr.name].toLowerCase();
  $('usable').textContent=total?tr.valid+' / '+total+' ('+coverage+'%)':'—';$('range').textContent=range;$('skips').textContent=interruptions;
- $('why').textContent=top?'Most frequent flag: '+top:interruptions?'Timing gaps can hide movement. Try a smaller video.':total?'No samples flagged. Camera angle can still affect the result.':'Waiting for samples.';
+ $('why').textContent=top?'Ən çox rast gəlinən hal · '+top:interruptions?'Fasilələr hərəkəti gizlədə bilər. Kiçik video seç.':total?'İzləmə fasiləsizdir. Kamera bucağı nəticəyə təsir edə bilər.':'Ölçmə gözlənilir.';
 }
 function describe(){
  const name=selected(),[ids,lo,hi,muscles]=jointsMap[name];
@@ -93,8 +93,8 @@ function frame(r,t,scale=1,ox=0,oy=0){
  if(coachMode())txt=mode==='demo'?'Demo · Videodan uyğunlaşdırılıb. Gündəliyə yazılmır.':r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
  if($('state').textContent!==txt)status(txt,!!r.reason);
  $('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';
- $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'Tracking paused':counter.phase;
- $('clock').textContent=t.toFixed(1)+' s';$('quality').textContent=r.reason?'No measurement':'3 points tracked';
+ $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'İzləmə dayandı':({'Waiting':'Gözlənilir','Low angle':'Kiçik bucaq','High angle':'Böyük bucaq'})[counter.phase];
+ $('clock').textContent=t.toFixed(1)+' s';$('quality').textContent=r.reason?'Ölçü yoxdur':'3 nöqtə izlənir';
 
  $('export').disabled=false;graph(t)
 }
@@ -110,7 +110,7 @@ function stop(){
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;
  video.removeAttribute('src');video.load();if(url)URL.revokeObjectURL(url);url=null;
  mode='idle';paused=false;voiceReset();$('pause').textContent='Fasilə';$('pause').disabled=true;$('stop').disabled=true;
- $('tag').textContent='STOPPED';$('model').textContent='Session ended';bg();coachView(true);status('Stopped. Export the session or choose a new source.')
+ $('tag').textContent='STOPPED';$('model').textContent='Seans bitdi';bg();coachView(true);status('Seans dayandırıldı. Nəticəni yüklə və ya yeni mənbə seç.')
 }
 function fail(e){stop();status('Unable to start. '+e.message+' Try a supported video or check camera access.',true)}
 function tick(now){
@@ -137,7 +137,7 @@ async function start(source,file){
  $('model').textContent=source==='demo'?'Videodan hərəkət nümunəsi':'Loading MediaPipe…';
  try{
   if(source!=='demo'){
-   status('Starting the local pose model…');modelPromise??=createModel();tracker=await modelPromise;
+   status('Hərəkət modeli hazırlanır…');modelPromise??=createModel();tracker=await modelPromise;
    if(token!==gen)return;
    $('model').textContent='MediaPipe Lite';
    if(source==='camera'){
@@ -146,7 +146,7 @@ async function start(source,file){
    }else{url=URL.createObjectURL(file);video.src=url}
    await video.play();if(token!==gen)return
   }
-  $('jointNote').textContent=source==='demo'?'Demo · Oynağı və tərəfi dəyişmək üçün cədvəldən seç.':'Choose a reading to review its trace and tracking flags.';
+  $('jointNote').textContent=source==='demo'?'Demo · Oynağı və tərəfi dəyişmək üçün cədvəldən seç.':'Qrafikə baxmaq üçün ölçü seç.';
   mode=source;flatMode=source!=='demo';refreshCoach();voiceReset();$('pause').disabled=false;raf=requestAnimationFrame(tick);
  }catch(e){if(token===gen){modelPromise=null;fail(e)}}
 }
@@ -165,16 +165,16 @@ function changeFocus(){
   ctx.fillStyle='#092729';ctx.fillRect(0,0,960,600);ctx.drawImage(video,x,y,w*s,h*s);frame(r,t,s,x,y);
  }else{
   bg();$('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';$('count').textContent=counter.count;
-  $('phase').textContent='Session ended';$('quality').textContent='';graph(t)
+  $('phase').textContent='Seans bitdi';$('quality').textContent='';graph(t)
  }
  coachView(true);if(r.reason)status(r.reason,true);else if(video.ended||mode==='idle')status('Session review · '+tr.side+' '+tr.name.toLowerCase());
 }
 $('pause').onclick=async()=>{
  paused=!paused;voiceReset();$('pause').textContent=paused?'Davam et':'Fasilə';
- if(paused){cancelAnimationFrame(raf);video.pause();status('Paused.');if(mode==='camera')for(const tr of tracks.values()){tr.counter.clear();tr.prev=null;tr.split=true}}
+ if(paused){cancelAnimationFrame(raf);video.pause();status('Fasilə.');if(mode==='camera')for(const tr of tracks.values()){tr.counter.clear();tr.prev=null;tr.split=true}}
  else{lastTick=0;if(mode!=='demo')await video.play();raf=requestAnimationFrame(tick)}
 };
-video.onended=()=>{if(mode==='video'){motionReview.finish();cancelAnimationFrame(raf);voiceReset();manageScreen(false);coachView(true);$('pause').disabled=true;status('Video complete. Export CSV or open a new video.')}};
+video.onended=()=>{if(mode==='video'){motionReview.finish();cancelAnimationFrame(raf);voiceReset();manageScreen(false);coachView(true);$('pause').disabled=true;status('Video bitdi. CSV yüklə və ya yeni video seç.')}};
 $('export').onclick=()=>{
  const lines=Array.from(tracks.values()).flatMap(tr=>tr.rows).map(r=>[r.source,r.name,r.side,r.t.toFixed(3),r.angle?.toFixed(2)??'',r.cycles,r.reason].join(','));
  const csv='source,joint,side,time_s,angle_deg,cycles,gap_reason\n'+lines.join('\n');

@@ -4,8 +4,8 @@ function createAthlete(canvas=$('orbit')){
  render.setSize(1152,720,false);render.setClearColor(0x102c35);
  const human=humanRig(T,scene);
  const cam=new T.OrthographicCamera(-1.74,1.74,1.0875,-1.0875,.01,30);
- scene.add(new T.HemisphereLight(0xfff6ee,0x7699ad,1.65));
- for(const [x,y,z,c,i] of [[3,5,4,0xffe4cc,2.1],[-3,3,-3,0x96faff,3]]){
+ scene.add(new T.HemisphereLight(0xfff6ee,0x91cacb,2.2));
+ for(const [x,y,z,c,i] of [[3,5,4,0xffe4cc,2.9],[-3,3,-3,0x96faff,3]]){
   const light=new T.DirectionalLight(c,i);light.position.set(x,y,z);scene.add(light)
  }
  const skin=0xc58b69,hair=0x271d1a,jersey=0x147d82,shorts=0x19263c,shoe=0xe55b32,ice=0xf0ffff;

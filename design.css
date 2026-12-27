@@ -1,0 +1,130 @@
+/* MotionTrace • interface */
+:root{--ink:#102d30;--pine:#006c60;--rule:#dee7e5;--sub:#526d70;--lime:#cffc80;--lift:0 4px 16px #133b3910}
+body{background:#f4f7f7;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;padding-top:max(18px,env(safe-area-inset-top))}
+header{padding-bottom:18px;border-color:var(--rule)}
+header b,#privacy,#tabs button,#actions button,#camera,#open,.page h2:has(svg),#history h1{display:flex;align-items:center;gap:9px}
+.mtIcon{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+header b{font-size:23px;letter-spacing:-1.1px}
+header b svg{background:var(--ink);color:var(--lime);width:36px!important;height:36px!important;padding:6px;border-radius:12px;stroke-width:2.2!important}
+#privacy{color:var(--sub);text-transform:none;font-size:13px;font-weight:500;gap:6px}
+#privacy svg{color:var(--pine);width:16px}
+#tabs{background:#ffffffed;backdrop-filter:blur(20px);border-color:var(--rule)}
+#tabs button{background:transparent;justify-content:center;border-radius:12px;color:var(--sub);font-size:14px}
+#tabs button.active{background:#dff4ec;color:#005b51}
+#tabs button:hover{color:#003f39;background:#e6f1ed}
+#home,#history{max-width:none;display:grid;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+#home>.row,#daily,#record,#home>details,#history>h1{grid-column:1/-1}
+#home>.row{margin:12px 0 0}
+.page h1,#analysis h1{font-size:clamp(27px,3vw,36px);line-height:1.17;letter-spacing:-1.35px;font-weight:700;margin:0}
+#analysis h1,#history h1{margin:26px 0 8px}
+#history h1 svg{height:32px;width:32px;color:var(--pine)}
+#todayLabel{font-weight:600;font-size:14px}
+section,.page section,#training,#soundBox{background:white;border:1px solid var(--rule);box-shadow:var(--lift);border-radius:20px;padding:23px;margin:0}
+h2{font-size:20px;letter-spacing:-.55px}
+.page h2 .mtIcon{color:var(--pine);width:21px;height:21px}
+.muted,footer,p{color:var(--sub)}
+button,select,.page select,.page input,textarea{border-color:#cfdddb;border-radius:12px}
+button{transition:background .16s,transform .16s,box-shadow .16s}
+button:not(:disabled):active{transform:scale(.97)}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #27b39c;outline-offset:3px}
+.primary,#open{background:var(--pine);border-color:transparent}
+#daily{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 87% 65%,#14574f 0,transparent 45%),linear-gradient(110deg,#0c292f,#0c3838);padding:30px 36px;border:0;border-radius:24px;box-shadow:0 10px 22px #103c3514}
+.traceArt{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:none;z-index:-1}
+#daily>.row{justify-content:flex-start;gap:18px}
+#badge{display:flex;align-items:center;gap:8px;color:#c4e3da;font-size:13px;font-weight:600}
+#badge:before{content:"";width:7px;height:7px;background:var(--lime);border-radius:50%;box-shadow:0 0 0 4px #cfff8020}
+#editPlan,#seeHistory,#cancelEntry{font-size:13px;text-decoration:none;min-height:32px;padding:4px 10px;border-radius:9px;background:#eef6f3}
+#editPlan{background:#ffffff12;color:#e1faf3;border:1px solid #ffffff30}
+#editPlan:hover{background:#ffffff26}
+#goalHeadline{font-size:clamp(30px,3.3vw,44px);letter-spacing:-1.55px;margin:10px 0 18px;max-width:62%}
+#facts,#actions,#rail{max-width:416px}
+#rail{height:5px}#fill{background:var(--lime)}
+#facts{margin:20px 0 26px;gap:0}
+#facts div{font-size:13px;color:#b7d3d3}
+#facts div+div{border-left:1px solid #ffffff30;padding-left:24px}
+#facts strong{font-size:29px;font-weight:600;letter-spacing:-.8px;margin-bottom:2px}
+#actions{gap:12px}
+#actions button{justify-content:center;min-height:48px;font-size:15px}
+#actions #measureNow{order:-1;background:var(--lime);color:#14342b;border-color:transparent}
+#actions #measureNow:hover{background:#e2ffaf}
+#actions #addToday{background:#ffffff09;border-color:#ffffff60;color:#fff}
+#actions #addToday:hover{background:#ffffff24}
+.progressGroup{display:grid;gap:18px;align-self:stretch;min-width:0}
+#hero{background:white;color:var(--ink);display:flex;flex-direction:column;justify-content:center}
+#hero small{font-size:11px;color:var(--pine);font-weight:700;letter-spacing:1.1px}
+#hero #ratio{font-size:25px;letter-spacing:-.85px;margin:7px 0 4px}
+#hero #ring{background:radial-gradient(white 58%,transparent 60%),conic-gradient(#008272 var(--pct,0%),#e7f0ee 0);color:var(--ink);font-size:21px}
+#hero p{font-size:14px;margin-top:12px}
+#streak{font-size:14px;color:var(--sub)}
+#planCard{align-self:stretch}
+#week span{font-weight:600;background:#f1f5f5;line-height:46px}
+#week :checked+span,.dates .done{background:var(--pine)}
+#planCard input{max-width:none}
+#home>details{margin:0;color:var(--sub);padding:10px 0}
+#analysis>p{font-size:14px}
+.studioControls{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin:18px 0}
+#training,#soundBox{padding:18px;min-width:0}
+#training p,#soundBox p{font-size:13px;line-height:1.45;margin:6px 0}
+#training select,#soundBox select{width:100%;max-width:100%}
+#analysis>nav{padding:12px;background:white;border:1px solid var(--rule);border-radius:16px;margin-bottom:10px}
+#analysis .grid>section{padding:16px}
+#analysis .num{color:#006c60}
+#analysis #reviewBox{background:#edf8f5;border-color:#d1eae3}
+#history>section{align-self:stretch;min-width:0}
+#history #timeline{max-height:480px;overflow:auto}
+@media(min-width:861px){
+ body{padding-bottom:20px}
+ #tabs{position:static;padding:4px;border:1px solid var(--rule);border-radius:16px;gap:3px;margin-right:34px}
+ #tabs button{min-height:39px;padding:5px 17px}
+}
+@media(max-width:860px){
+ #home,#history,.studioControls{grid-template-columns:minmax(0,1fr);gap:14px}
+ #tabs button{flex-direction:column;gap:3px;font-size:12px}
+ #tabs{padding:6px 12px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -3px 20px #163b3909}
+ .progressGroup{gap:14px}
+ #analysis>nav label{width:100%;display:flex;align-items:center;justify-content:space-between}
+ #analysis>nav label select{width:63%}
+ #analysis>nav>*{max-width:100%}
+ #analysis #camera,#analysis #open{justify-content:center}
+ #cameraTip{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+ main{padding: max(14px,env(safe-area-inset-top)) 14px 20px}
+ header{padding-bottom:14px;gap:4px}
+ header b{font-size:20px;gap:6px}
+ #privacy{font-size:11px;gap:4px}
+ #home>.row{margin-top:7px}
+ #todayLabel{font-size:12px}
+ #daily,.page section,section,#hero,#soundBox,#training{padding:17px;border-radius:18px}
+ #goalHeadline{max-width:95%;font-size:28px;letter-spacing:-1px}
+ .traceArt{height:53%;width:60%;right:-16%;top:1%;opacity:.48}
+ #facts strong{font-size:25px}
+ #facts div+div{padding-left:18px}
+ #actions{gap:8px}#actions button{font-size:14px;gap:6px}
+ #hero #ratio{font-size:21px}
+ .page h2{font-size:18px}
+ #week span{font-size:12px}
+ #analysis .grid>section{padding:12px}
+ #analysis>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #analysis>nav button,#analysis>nav select{width:100%;padding:9px 4px}
+ #analysis>nav label{grid-column:1/-1}
+ #analysis>nav #demo{grid-column:1/-1}
+ .page input,.page select,.pair>*{min-width:0}
+ #history h1,#analysis h1{margin-top:18px}
+}
+@media(max-width:365px){#privacy{font-size:0}#privacy svg{width:19px}#actions button{font-size:13px}#actions svg{width:15px}}
+@media(max-width:600px){
+ #analysis>nav #demo{grid-column:auto}
+ #analysis>nav #facing{grid-row:2;grid-column:2}
+ #analysis>nav #open,#analysis>nav #camera{font-size:14px}
+ #analysis>nav label{display:grid;grid-column:auto;grid-template-columns:minmax(0,1fr);gap:3px;font-size:13px;min-width:0}
+ #analysis>nav label select{width:100%}
+ #analysis>nav>select{min-width:0}
+ #analysis>p:first-of-type{margin-bottom:8px}
+ .studioControls{margin:12px 0;gap:10px}
+ #soundBox,#training{padding:13px}
+ #soundBox details{margin-top:4px}
+
+}
+#soundBox details .row{margin-top:10px}

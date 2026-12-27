@@ -16,24 +16,24 @@ h2{font-size:21px;letter-spacing:-.5px;margin:0 0 5px}#muscles{color:#076b60;fon
 <p class="muted" id="guide"></p><div class="grid">
 <section><div class="stage"><canvas id="view" width="960" height="600"></canvas><canvas id="orbit" hidden></canvas><span id="tag">SIMULATED DATA</span></div>__ANGLES__
 <div id="state" role="status"></div>
-<div class="row"><nav><button id="pause">Pause</button><button id="stop">Dayandır</button></nav><span class="muted" id="clock"></span></div>
+<div class="row"><nav><button id="pause">Fasilə</button><button id="stop">Dayandır</button></nav><span class="muted" id="clock"></span></div>
 </section>
-<section><div class="row"><small>Session</small><span id="model">Synthetic landmarks</span></div>
+<section><div class="row"><small>Seans</small><span id="model">Synthetic landmarks</span></div>
 <div class="metrics"><div><small id="angleTitle">Knee angle</small><div class="num" id="angle">—</div></div><div><small>Təkrar</small><div class="num" id="count">0</div></div></div>
 <div class="row muted"><span id="phase">Waiting</span><span id="quality"></span></div><hr>
-<div class="row"><small>Angle history</small><span class="muted">Last 12 s</span></div>
+<div class="row"><small>Bucaq qrafiki</small><span class="muted">Son 12 saniyə</span></div>
 <canvas id="plot" width="720" height="360"></canvas>
-<div class="row"><span class="muted">Gaps = tracking paused</span><button id="export">All joints CSV ↓</button></div>
+<div class="row"><span class="muted">Boşluq izləmənin kəsildiyini göstərir</span><button id="export">Bütün oynaqlar · CSV ↓</button></div>
 </section></div>
 <section style="margin-bottom:16px">
-<div class="row"><h2 id="statsTitle">Tracking report</h2><span class="muted">Coverage measures availability, not accuracy</span></div>
-<div class="row" style="justify-content:flex-start;gap:28px"><div><small>Usable samples</small><div id="usable"></div></div><div><small>Observed 2D range</small><div id="range"></div></div><div><small>Sampling gaps &gt; 0.5 s</small><div id="skips"></div></div></div>
+<div class="row"><h2 id="statsTitle">İzləmə hesabatı</h2><span class="muted">Faiz ölçmə aparılan kadrların payıdır.</span></div>
+<div class="row" style="justify-content:flex-start;gap:28px"><div><small>Ölçülən kadrlar</small><div id="usable"></div></div><div><small>2D bucaq intervalı</small><div id="range"></div></div><div><small>Fasilələr &gt; 0.5 s</small><div id="skips"></div></div></div>
 <p class="muted" style="margin:10px 0 0" id="why"></p></section>
 <div class="stack">
 <section><h2>Oynaq bucaqları</h2><p class="muted" id="jointNote">Live 2D projections · choose a reading to focus.</p><div id="matrix"><span></span><small>Sol</small><small>Sağ</small></div>
 <p id="limits"></p></section>
-<section><div class="row"><h2>Muscle activity</h2><small>External EMG only</small></div>
-<p><span id="muscles"></span><br><span class="muted">Anatomical examples for the selected joint. Video alone cannot measure muscle activation.</span></p>
+<section><div class="row"><h2>Əzələ aktivliyi</h2><small>Yalnız xarici EMG</small></div>
+<p><span id="muscles"></span><br><span class="muted">Seçilmiş oynağa aid nümunələr. Video ilə əzələ aktivliyini ölçmək mümkün deyil.</span></p>
 <nav id="emgButtons"><button id="upload">Import EMG CSV</button><input hidden type="file" id="emgFile" accept=".csv"><button id="sample">Try sample</button><button id="template">Template CSV</button><button id="clear">Clear</button></nav>
 <div id="report" role="status"></div><div class="scroll"><table id="results" hidden><thead><tr><th>Muscle</th><th>Mean</th><th>Peak</th><th>Mean reference</th><th>Difference</th></tr></thead><tbody id="channels"></tbody></table></div>
 <p class="muted">Values are %MVC relative to each muscle’s own reference contraction. Differences are percentage points (pp) from the closest limit. A higher percentage does not imply greater force.</p>
