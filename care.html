@@ -1,0 +1,45 @@
+<style>
+#careRole{padding:9px;background:#e1f3ec;color:#00554c;border-color:#b6ddd2;max-width:46%;font-size:14px}
+#home>#careSend{grid-column:1/-1}
+.careRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.careRow>*{min-width:0;max-width:100%}.careRow label{flex:1 1 150px}
+#specialist{max-width:none;overflow-wrap:anywhere}
+#specialist p,#careSend p{margin:8px 0}
+.careTop{padding:24px;background:linear-gradient(120deg,#102e34,#12594f);border-radius:20px;color:white;margin:18px 0}
+.careTop small{color:#cffc80}.careTop p{color:#e0efeb}
+.careLayout{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:16px;align-items:start}
+#caseList button{width:100%;text-align:left;margin-top:10px;overflow-wrap:anywhere}
+#caseList button[aria-pressed=true]{background:#103e40;color:white}
+.careStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.careStats div{background:#eaf6f2;padding:10px;border-radius:12px;font-size:13px}.careStats strong{display:block;font-size:22px}
+.careLog{max-height:340px;overflow:auto;margin-bottom:18px}.careLog article{border-bottom:1px solid #dde8e4;padding:12px 0}
+#careSend input[type=checkbox]{width:18px;accent-color:#00685e}
+#careSend .opt{display:flex;align-items:center;gap:8px}
+#careReply,#careMsg,#careNotice{white-space:pre-wrap;overflow-wrap:anywhere;color:#145b53}
+#careReply:not(:empty),#careNotice:not(:empty){padding:12px;background:#edf8f3;border-radius:12px}
+header #privacy{display:none}header #tabs{margin-right:0}
+@media(max-width:860px){.careLayout{grid-template-columns:1fr}#careRole{font-size:13px}.careStats div{padding:7px}}
+</style>
+<select id="careRole" aria-label="Panel seç"><option value="patient">Pasiyent</option><option value="specialist">Mütəxəssis</option></select>
+<section id="careSend">
+<div class="row"><h2>Mütəxəssislə əlaqə</h2><button id="openReply">Rəyi aç</button></div>
+<p id="careReply" hidden></p>
+<details><summary>Seans hesabatı hazırla</summary>
+<p>Fayla seçdiyin dövr üzrə tarix, hərəkət, tərəf, müddət və təkrar sayı yazılır. Video əlavə edilmir.</p>
+<div class="careRow"><label>Pasiyent kodu<input id="careCode" maxlength="32" placeholder="MT-04"></label><label>Başlanğıc<input type="date" id="careFrom"></label><label>Son tarix<input type="date" id="careTo"></label></div>
+<div class="careRow"><label class="opt"><input type="checkbox" id="carePain">Ağrı balı</label><label class="opt"><input type="checkbox" id="careNotes">Şəxsi qeydlər</label></div>
+<p id="carePreview"></p><button id="sendSummary" class="primary">Hesabatı yüklə</button>
+<p class="muted">Fayl şifrələnmir. Ad əvəzinə kod yaz və faylı yalnız etibar etdiyin mütəxəssislə paylaş.</p></details>
+<input hidden type="file" accept=".json" id="replyIn"><p role="status" id="careMsg"></p>
+</section>
+<div class="page" id="specialist" hidden>
+<div class="careTop"><small>MotionTrace · Reabilitasiya</small><h1>Mütəxəssis paneli</h1>
+<p>Pasiyentin paylaşdığı seansları nəzərdən keçir və ona yazılı rəy hazırla.</p>
+<div class="careRow"><button id="openCases">＋ Hesabat aç</button><button id="motionCase">3D faylı aç</button><input id="caseIn" type="file" accept=".json" multiple hidden></div></div>
+<p id="careNotice" role="status"></p>
+<div class="careLayout"><section><h2>Pasiyent hesabatları</h2><div id="caseList"></div><p class="muted">Hesabatlar və rəy qaralamaları səhifə yenilənənə qədər açıq qalır.</p><button id="closeCases" hidden>Hesabatları bağla</button></section>
+<section><div id="caseView"></div>
+<div id="replyForm" hidden><label>Pasiyentə rəy<textarea id="replyText" maxlength="1500" rows="4" placeholder="Seanslarla bağlı qeydlərini yaz…"></textarea></label>
+<div class="careRow"><button class="primary" id="replyOut">Rəyi yüklə</button></div><p class="muted">Pasiyent faylı öz panelində “Rəyi aç” düyməsi ilə oxuya bilər. Rəy avtomatik göndərilmir.</p></div></section></div>
+<p class="muted">Panellər ayrı hesablar deyil. Şəxsi məlumatlar üçün ortaq cihazdan istifadə etmə. Ölçülər klinik qiymətləndirməni əvəz etmir.</p>
+</div>
