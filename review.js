@@ -103,9 +103,12 @@ const motionReview=window.motionReview=(()=>{
     const row=f[Math.max(0,a-1)];
     partial=session.partial?.[Math.max(0,a-1)];ok=!!row&&Math.abs(row[0]-t)<.24;
     if(ok){
+     const next=f[a],gap=next?next[0]-row[0]:0;
+     const blend=gap>0&&gap<.22&&session.partial[a]===partial?Math.max(0,Math.min(1,(t-row[0])/gap)):0;
+     const coord=k=>(row[k]+(blend?(next[k]-row[k])*blend:0))/1000;
      const points=Array.from({length:33},()=>({x:0,y:0,z:0,visibility:0}));
-     ids.forEach((i,j)=>points[i]={x:row[1+j*3]/1000,y:row[2+j*3]/1000,z:row[3+j*3]/1000,visibility:1});
-     if(seek)actor.reset();ok=actor.follow(points)
+     ids.forEach((i,j)=>points[i]={x:coord(1+j*3),y:coord(2+j*3),z:coord(3+j*3),visibility:1});
+     if(seek)actor.reset();ok=actor.follow(points,t)
     }
    }
    cv.style.visibility=ok?'visible':'hidden';

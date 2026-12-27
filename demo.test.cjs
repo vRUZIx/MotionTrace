@@ -41,3 +41,18 @@ for(const key of [...Object.keys(samples),'Lateral']){
  }
 }
 console.log('All recorded curves verified');
+for(const [key,clip] of Object.entries(samples)){
+ const v=clip.values;
+ for(let i=0;i<v.length-1;i++){
+  const at=u=>motion(key,(i+u)/12);
+  assert.ok(Math.abs(at(0).lift-v[i][0]/1000)<1e-6);
+  for(const u of [.2,.5,.8]){
+   const r=at(u);
+   assert.ok(Number.isFinite(r.secondary));
+   assert.ok(r.lift>=Math.min(v[i][0],v[i+1][0])/1000-1e-8);
+   assert.ok(r.lift<=Math.max(v[i][0],v[i+1][0])/1000+1e-8);
+  }
+  if(i>0)assert.ok(Math.abs(at(.0001).lift+at(-.0001).lift-2*at(0).lift)<1e-6);
+ }
+}
+console.log('Smooth interpolation verified across nine motion recordings');
