@@ -20,7 +20,7 @@ function review(el,f){
  el.replaceChildren();
  for(let i=f.results.length-1;i>=0;i--){
  const r=f.results[i],items=Object.entries(r.issues);
- make('div',(i+1)+'. təkrar · '+r.t+' san · '+(items.length?items.map(([k,v])=>v+issueUnit(k)+' — '+fixes[k]).join(' '):'Yayınma görünmədi.')+(r.pair?' · '+balanceText(f.type,r.pair):''),el)
+ make('div',(i+1)+'. təkrar · '+r.t+' san · '+(items.length?items.map(([k,v])=>v+issueUnit(k)+' — '+fixes[k]).join(' '):(f.type==='SideSquat'?'Yalnız sayım.':'Yayınma görünmədi.'))+(r.pair?' · '+balanceText(f.type,r.pair):''),el)
  }
 }
 let painted=null;
@@ -75,7 +75,7 @@ $('coachSave').onclick=()=>$('attachSession').click();
 function dayForm(list,say){
  let total=0,ok=0,lost=0,example;
  for(const r of list)if(r.form){
- const f=r.form;total+=f.total;ok+=f.ok;lost+=f.lost;
+ const f=r.form;if(f.type==='SideSquat'){say('Squat · yandan · '+formText(f));continue}total+=f.total;ok+=f.ok;lost+=f.lost;
  for(const rep of f.results){const k=Object.keys(rep.issues)[0];if(k)example=exercises[f.type]+' · '+(r.limb==='both'?'hər iki tərəf':r.limb==='left'?'sol':'sağ')+' — '+fixes[k]}
  }
  for(const msg of dailyPairs(list))say(msg);

@@ -1,5 +1,6 @@
 const profiles={
- Squat:{joint:'Knee',both:true,name:'Squat · çömbəlmə',help:'Öndən çək. Hər iki çiyin, omba, diz və ayaq biləyi görünsün. Ayaq üstə başla. Planına uyğun çöməl və qalx. Omba enişi ayağın ilkin görünən hündürlüyünə görə ölçülür.'},
+ Squat:{joint:'Knee',both:true,name:'Squat · öndən',help:'Öndən çək. Hər iki çiyin, omba, diz və ayaq biləyi görünsün. Ayaq üstə başla. Planına uyğun çöməl və qalx. Omba enişi ayağın ilkin görünən hündürlüyünə görə ölçülür.'},
+ SideSquat:{joint:'Knee',name:'Squat · yandan',help:'Kameraya yaxın ayağı seç. Ayaq üstə başla. Seçilən omba, diz və ayaq biləyi görünsün. Bu rejim yalnız diz bucağına görə sayır, simmetriyanı qiymətləndirmir.'},
  Lunge:{joint:'Knee',name:'Lunge · yerində',help:'Yandan çək. Ön ayağın tərəfini seç və kameraya yaxın tut. Ayaqlar addım mövqeyində, gövdə dik başla. Yerində en və qalx. Digər ayaq üçün ayrıca seans saxla.'},
  Lateral:{joint:'Shoulder',both:true,name:'Çiyin · qolları yana qaldırma',help:'Öndən çək. Hər iki qol aşağıda başla. Hər iki qolu yana qaldır və endir. Çiyin, dirsək, bilək və ombalar kadrda qalsın.'},
  Forward:{joint:'Shoulder',name:'Çiyin · qolu önə qaldırma',help:'Yandan çək. Seçilmiş qol kameraya yaxın və aşağıda olsun. Qolu önə qaldır və endir. Digər tərəf üçün ayrıca seans saxla.'}
@@ -17,6 +18,11 @@ function balanceFrame(type,side,points,w,h){
  const {both,joint}=profiles[type],legs=joint==='Knee',o=side==='left'?0:1;
  const p=i=>{const a=points?.[i];return a&&a.visibility>=.65&&a.x>.01&&a.x<.99&&a.y>.01&&a.y<.99?[a.x*w,a.y*h]:null};
  const gap={error:legs?'Çiyindən ayaq biləklərinə qədər görün. Telefonu sabit saxla.':'Çiyin, dirsək, bilək və ombanı kadrda saxla.'};
+ if(type==='SideSquat'){
+  const r=measure(points,side,w,h,'Knee');if(!r.coords)return {error:'Seçilən omba, diz və ayaq biləyini kadrda saxla.'};
+  const [a,b,c]=r.coords,size=Math.hypot(b[0]-c[0],b[1]-c[1]);
+  return {values:[r.angle],trunk:0,lines:[r.coords],sizes:[size],elbows:[],hip:a,shoulder:a,knees:1};
+ }
  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
  const indices=both?[0,1]:[o],segments=[],values=[],elbows=[],sizes=[],lines=[];
  for(const i of indices){
@@ -43,22 +49,26 @@ class BalanceCheck extends FormCheck{
  if(split||this.prev!=null&&(t<=this.prev||t-this.prev>.45))this.gap('Fasilə oldu. Başlanğıca qayıt.');
  if(x.error)return this.gap(x.error);
  this.prev=t;this.current=x;
- const squat=this.type==='Squat',lunge=this.type==='Lunge',arm=!squat&&!lunge;
+ const squat=this.type==='Squat',lunge=this.type==='Lunge'||this.type==='SideSquat',arm=!squat&&!lunge;
  if(!this.base){
- if(Math.abs(x.trunk)>30||arm&&x.values.some(v=>v>35)||lunge&&x.values[0]<115)return this.gap('Başlanğıc mövqeyini və kamera istiqamətini yoxla.');
+ if(Math.abs(x.trunk)>30||arm&&x.values.some(v=>v>35)||lunge&&x.values[0]<(this.type==='SideSquat'?140:115))return this.gap('Başlanğıc mövqeyini və kamera istiqamətini yoxla.');
  const first=this.settle[0];
  if(first&&(Math.abs(first.trunk-x.trunk)>6||x.values.some((v,i)=>Math.abs(first.values[i]-v)>(squat?v*.04:6))))this.settle=[];
  this.settle.push({...x,t});this.live='Başlanğıcda bir saniyə gözlə.';this.bad=false;
- if(this.settle.length>=5&&t-this.settle[0].t>=.7){this.base=x;this.live='Hazırdır. Öz planına uyğun başla.'}
+ if(this.calibrated(t)){this.base=x;this.live='Hazırdır. Öz planına uyğun başla.'}
  return
  }
  const b=this.base;
- if(x.sizes.some((v,i)=>Math.abs(v/b.sizes[i]-1)>.27))return this.gap('Kamera məsafəsi və ya baxış bucağı dəyişdi. Mövqeyi yenidən göstər.');
+ // Projected shin length varies with knee flexion. Reject large jumps immediately
+ // and require sustained evidence before treating modest scale drift as camera motion.
+ const drift=Math.max(...x.sizes.map((v,i)=>Math.abs(v/b.sizes[i]-1)));
+ if(drift>.27)this.scaleSince??=t;else this.scaleSince=null;
+ if(drift>.45||(!['SideSquat','Forward'].includes(this.type)&&this.scaleSince!=null&&t-this.scaleSince>.18))return this.gap('Kamera məsafəsi və ya baxış bucağı dəyişdi. Mövqeyi yenidən göstər.');
  const v=x.values.map((a,i)=>squat?100*(1-a/b.values[i]):(a-b.values[i])*(lunge?-1:1));
  const move=Math.max(...v);
  if(!this.active){
  if(move<(squat?6:12))return;
- this.active=true;this.start=t;this.peak=0;this.issues={};this.pending={};this.end=null;this.samples=0;this.bad=false;this.live='İzlənir'
+ this.active=true;this.start=t;this.above=null;this.confirmed=false;this.peak=0;this.issues={};this.pending={};this.end=null;this.samples=0;this.bad=false;this.live='İzlənir'
  }
  this.samples++;
  const mark=(k,z,limit)=>{
@@ -66,18 +76,17 @@ class BalanceCheck extends FormCheck{
  this.pending[k]??=t;
  if(t-this.pending[k]>=.16){this.issues[k]=Math.max(this.issues[k]||0,Math.round(z));this.bad=true;this.live=fixes[k]}
  };
- mark('lean',Math.abs(x.trunk-b.trunk),12);
+ if(this.type!=='SideSquat')mark('lean',Math.abs(x.trunk-b.trunk),12);
  if(squat)mark('inward',100*(1-x.knees/b.knees),20);
  if(arm)mark('bend',Math.max(...x.elbows.map((a,i)=>b.elbows[i]-a)),18);
  if(v.length===2)mark(squat?'pelvic':'spread',Math.abs(v[0]-v[1]),squat?6:15);
  if(move>this.peak){this.peak=move;this.pair=v.map(z=>Math.round(z*10)/10)}
- if(move>(squat?3:7)){this.end=null;return}
- this.end??=t;if(t-this.end<.1)return;
- if(this.samples<6||this.peak<(squat?10:20)||t-this.start<.4){
+ if(!this.returned(move,t,squat))return;
+ if(!this.confirmed||this.samples<5||this.peak<(squat?10:this.type==='SideSquat'?40:20)||t-this.start<.4){
  this.lost++;this.live='Təkrar seçilmədi. Hərəkəti bal üçün artırma.';this.bad=true
  }else{
  this.results.push({start:this.start,t:Math.round(t*10)/10,issues:{...this.issues},pair:this.pair});
- this.bad=Object.keys(this.issues).length>0;this.live=this.bad?fixes[Object.keys(this.issues)[0]]:'Yoxlanılan meyarlardan yayınma görünmədi.'
+ this.bad=Object.keys(this.issues).length>0;this.live=this.type==='SideSquat'?'Təkrar qeydə alındı. Yalnız diz bucağı ölçülür.':this.bad?fixes[Object.keys(this.issues)[0]]:'Yoxlanılan meyarlardan yayınma görünmədi.'
  }
  this.active=false
  }

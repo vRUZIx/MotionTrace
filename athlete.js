@@ -67,7 +67,7 @@ function createAthlete(canvas=$('orbit')){
  }
  function pose(t,replay){
   for(const m of contacts)m.visible=true;used=permanent;const limbs=[];
-  const routine=replay?.type??$('routine').value,n=routine||replay?.joint||selected(),active=(replay?.side??$('side').value)==='left'?1:-1;
+  const routine=replay?.type??$('routine').value,n=routine==='SideSquat'?'Squat':routine||replay?.joint||selected(),active=(replay?.side??$('side').value)==='left'?1:-1;
   const {lift,secondary}=motion(n,t,!!routine),bad=false;
   $('tag').textContent=bad?'DEMO · Yayınma nümunəsi':'DEMO · 3D';
   const rad=d=>d*Math.PI/180,deg=routine?0:demoPose(n,replay?.side??$('side').value,t).direction;

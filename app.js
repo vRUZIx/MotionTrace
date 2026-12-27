@@ -46,7 +46,7 @@ function report(tr){
 function describe(){
  const name=selected(),[ids,lo,hi,muscles]=jointsMap[name];
  $('muscles').textContent=muscles;$('angleTitle').textContent=names[name]+' · bucaq';
- $('limits').textContent='Cycle settings · ≥'+hi+'° → ≤'+lo+'° → ≥'+hi+'°. Demo thresholds only.';
+ $('limits').textContent='Sərbəst ölçmə · '+(name==='Shoulder'?'≤'+lo+'° → ≥'+hi+'° → ≤'+lo:'≥'+hi+'° → ≤'+lo+'° → ≥'+hi)+'°. Bunlar sayğacın hədləridir.';
  $('guide').textContent='Kameraya yaxın olan tərəfi seç. Kadrda yalnız bir nəfər olsun.';
  for(const [key,b] of cells){b.classList.toggle('active',key===name+$('side').value);const a=tracks.get(key)?.latest.angle;b.textContent=a==null?'—':Math.round(a)+'°'}
 }
@@ -164,7 +164,7 @@ function changeFocus(){
   const w=video.videoWidth,h=video.videoHeight,s=Math.min(960/w,600/h),x=(960-w*s)/2,y=(600-h*s)/2;
   ctx.fillStyle='#092729';ctx.fillRect(0,0,960,600);ctx.drawImage(video,x,y,w*s,h*s);frame(r,t,s,x,y);
  }else{
-  bg();$('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';$('count').textContent=counter.count;
+  bg();$('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';$('count').textContent=coachMode()?.results.length??counter.count;
   $('phase').textContent='Seans bitdi';$('quality').textContent='';graph(t)
  }
  coachView(true);if(r.reason)status(r.reason,true);else if(video.ended||mode==='idle')status('Session review · '+tr.side+' '+tr.name.toLowerCase());

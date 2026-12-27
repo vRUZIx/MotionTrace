@@ -25,10 +25,32 @@ function observation(points,w,h,tr,r){
 }
 class FormCheck{
  constructor(type){this.type=type;this.results=[];this.lost=0;this.prev=null;this.clear()}
- clear(){this.base=null;this.settle=[];this.active=false;this.live='Başlanğıc mövqeyini bir saniyə saxla.';this.bad=false;this.current=null;this.pending={}}
+ clear(){this.scaleSince=null;this.base=null;this.settle=[];this.active=false;this.live='Başlanğıc mövqeyini bir saniyə saxla.';this.bad=false;this.current=null;this.pending={}}
  gap(msg){
  if(this.active)this.lost++;
  this.clear();this.prev=null;this.live=msg;this.bad=true
+ }
+ // A short, stable sample window works for clips without a long setup pause.
+ calibrated(t){
+  const a=this.settle, age=t-a[0].t;
+  if(a.length>=5&&age>=.7)return true;
+  if(a.length<3||age<.15)return false;
+  const stable=(get,range)=>{const v=a.map(get);return Math.max(...v)-Math.min(...v)<=range};
+  return stable(x=>x.trunk,5)&&(a[0].values?
+   a[0].values.every((v,i)=>stable(x=>x.values[i],this.type==='Squat'?v*.025:4)):
+   stable(x=>x.support,4)&&stable(x=>x.angle,6));
+ }
+ // Require sustained movement and a return, with tolerance bounded by the observed excursion.
+ returned(delta,t,squat=false){
+  const floor=squat?10:20;
+  if(delta>=floor){
+   this.above??=t;
+   if(t-this.above>=.065)this.confirmed=true;
+  }else this.above=null;
+  const limit=squat?Math.min(5,Math.max(3,this.peak*.18)):Math.min(16,Math.max(7,this.peak*.20));
+  if(delta>limit){this.end=null;return false}
+  this.end??=t;
+  return t-this.end>=.06;
  }
  step(x,t,split=false){
  if(split||this.prev!=null&&(t<=this.prev||t-this.prev>.45))this.gap('Kadrlar arasında fasilə yarandı. Başlanğıc mövqeyini yenidən göstər.');
@@ -42,7 +64,7 @@ class FormCheck{
  const first=this.settle[0];
  if(first&&['angle','support','trunk'].some(k=>Math.abs(first[k]-x[k])>6))this.settle=[];
  this.settle.push({...x,t});this.bad=false;this.live='Başlanğıc mövqeyini bir saniyə saxla.';
- if(this.settle.length>=5&&t-this.settle[0].t>=.7){this.base=x;this.live='Hazırdır. Öz planına uyğun hərəkət et.'}
+ if(this.calibrated(t)){this.base=x;this.live='Hazırdır. Öz planına uyğun hərəkət et.'}
  return
  }
  const b=this.base;
@@ -50,7 +72,7 @@ class FormCheck{
  const delta=sign*(x.angle-b.angle);
  if(!this.active){
  if(delta<12){this.current=x;return}
- this.active=true;this.start=t;this.peak=0;this.low=Infinity;this.issues={};this.pending={};this.end=null;this.samples=0;this.live='Hərəkət izlənir.';this.bad=false
+ this.active=true;this.start=t;this.above=null;this.confirmed=false;this.peak=0;this.low=Infinity;this.issues={};this.pending={};this.end=null;this.samples=0;this.live='Hərəkət izlənir.';this.bad=false
  }
  this.current=x;this.samples++;
  const mark=(k,v,limit)=>{
@@ -64,9 +86,8 @@ class FormCheck{
  this.peak=Math.max(delta,this.peak);
  if(this.peak-delta>12)this.low=Math.min(this.low,delta);
  mark('reverse',delta-this.low,12);
- if(delta>7){this.end=null;return}
- this.end??=t;if(t-this.end<.1)return;
- if(this.samples<6||this.peak<20||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
+ if(!this.returned(delta,t))return;
+ if(!this.confirmed||this.samples<5||this.peak<20||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
  else{
  const issues={...this.issues};
  this.results.push({start:this.start,t:Math.round(t*10)/10,issues});
@@ -80,6 +101,7 @@ class FormCheck{
  }
 }
 function formText(f){
+ if(f.type==='SideSquat')return f.total+' təkrar · yalnız sayım'+(f.lost?' · '+f.lost+' natamam cəhd':'');
  return (f.total?f.ok+' / '+f.total+' təkrar meyarlara uyğun · '+Math.round(f.ok/f.total*100)+'%':'Qiymətləndirilmiş təkrar yoxdur')+(f.lost?' · '+f.lost+' cəhd hesablanmadı':'')
 }
 function validForm(f,region,source){

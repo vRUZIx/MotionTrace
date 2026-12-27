@@ -3,7 +3,7 @@ const jointsMap={
  Knee:[[23,25,27],110,155,'Quadriceps · hamstrings'],
  Hip:[[11,23,25],110,155,'Gluteals · hip flexors · hamstrings'],
  Ankle:[[25,27,31],85,110,'Calf muscles · tibialis anterior'],
- Shoulder:[[23,11,13],40,110,'Deltoid · rotator cuff'],
+ Shoulder:[[23,11,13],40,70,'Deltoid · rotator cuff'],
  Elbow:[[11,13,15],95,150,'Biceps · brachialis · triceps'],
  Wrist:[[13,15,19],130,160,'Wrist flexors · wrist extensors']
 };
@@ -26,17 +26,19 @@ function measure(points, side, width, height, name="Knee") {
   return {angle:Math.atan2(Math.abs(x*v-y*u),x*u+y*v)*180/Math.PI,coords};
 }
 class Counter{
-  constructor(low=110,high=155){this.low=low;this.high=high;this.count=0;this.clear()}
-  clear(){this.phase='Waiting';this.run=0;this.last=null}
+  constructor(low=110,high=155,startLow=false){this.startLow=startLow;this.low=low;this.high=high;this.count=0;this.clear()}
+  clear(){this.phase='Waiting';this.run=0;this.last=null;this.since=null}
   step(angle,t){
     if(!Number.isFinite(angle)){this.clear();return}
     if(this.last!=null&&(t-this.last>500||t<=this.last))this.clear();
     this.last=t;
-    const pass=this.phase==='High angle'?angle<=this.low:angle>=this.high;
+    const goingLow=this.phase==='Waiting'?this.startLow:this.phase==='High angle';
+    const pass=goingLow?angle<=this.low:angle>=this.high;
+    if(pass)this.since??=t;else this.since=null;
     this.run=pass?this.run+1:0;
-    if(this.run<3)return;
-    if(this.phase==='Low angle')this.count++;
-    this.phase=this.phase==='High angle'?'Low angle':'High angle';this.run=0;
+    if(this.run<3||t-this.since<55)return;
+    if(this.phase===(this.startLow?'High angle':'Low angle'))this.count++;
+    this.phase=goingLow?'Low angle':'High angle';this.run=0;this.since=null;
   }
 }
 
@@ -60,7 +62,7 @@ function parseEMG(text){
 
 class Track {
  constructor(name,side){
-  this.name=name;this.side=side;this.counter=new Counter(...jointsMap[name].slice(1,3));
+  this.name=name;this.side=side;this.counter=new Counter(...jointsMap[name].slice(1,3),name==='Shoulder');
   this.rows=[];this.valid=0;this.min=Infinity;this.max=-Infinity;this.gaps=new Map();this.latest={};this.prev=null;this.interruptions=0;
  }
  add(raw,t,source){

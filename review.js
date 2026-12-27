@@ -28,7 +28,7 @@ const motionReview=window.motionReview=(()=>{
   if(!p?.[23])return 'findBody';
   const type=coachMode()?.type;
   const focus=['Lateral','Forward','Elbow'].includes(type)?ids.slice(0,8):['Knee','Squat','Lunge'].includes(type)?[11,12,23,24,25,26,27,28]:ids;
-  const a=focus.map(i=>p[i]);
+  const a=(type==='SideSquat'?[23,25,27].map(i=>i+Number($('side').value==='right')):focus).map(i=>p[i]);
   if(a.some(v=>!v||v.y<.025||v.y>.975||v.x<.025||v.x>.975))return 'backUp';
   if(a.some(v=>v.visibility<.32))return 'trackingGap';
   if(Math.abs((p[23].x+p[24].x)/2-.5)>.19)return 'centerBody';
@@ -131,7 +131,7 @@ const motionReview=window.motionReview=(()=>{
   range.min=r?Math.max(0,r.start-.2):original?0:base;
   range.max=r?r.t+.12:original&&Number.isFinite(v.duration)?v.duration:session.end;
   $('mtTitle').textContent=(session.demo?'Demo · ':'')+(exercises[session.type]||session.joint)+(r?' · '+(i+1)+'. təkrar':'');
-  $('mtReason').textContent=r?r.issues.map(k=>fixes[k]).join(' ')||'Yoxlanan meyarlarda yayınma aşkarlanmadı.':'Təkrar seçərək həmin hissəni ayrıca izlə.';
+  $('mtReason').textContent=r?r.issues.map(k=>fixes[k]).join(' ')||(session.type==='SideSquat'?'Yalnız təkrar sayılıb. Texnika qiymətləndirilməyib.':'')||'Yoxlanan meyarlarda yayınma aşkarlanmadı.':'Təkrar seçərək həmin hissəni ayrıca izlə.';
   cv.hidden=original;v.hidden=!original;$('mtGap').textContent='';
   $('mtSwap').hidden=!objectURL||!session.frames.length;$('mtSwap').textContent=original?'Moti 3D':'Orijinal';
   draw(at??Number(range.min),true);play()

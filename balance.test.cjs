@@ -19,7 +19,7 @@ for(const [type,pr] of Object.entries(profiles)){
  list.push({form:f,limb:pr.both?'both':limb});
  }
 }
-assert.equal(dailyPairs(list).length,4);assert.ok(dailyPairs(list).every(x=>x.includes('Fərq')));
+assert.equal(dailyPairs(list).length,Object.keys(profiles).length);assert.ok(dailyPairs(list).every(x=>x.includes('Fərq')));
 assert.ok(dailyPairs([list[2]])[0].includes('sağ'));
 console.log('51 balance checks passed')
 `,ctx)
