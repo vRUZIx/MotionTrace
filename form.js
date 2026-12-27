@@ -69,7 +69,7 @@ class FormCheck{
  if(this.samples<6||this.peak<20||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
  else{
  const issues={...this.issues};
- this.results.push({t:Math.round(t*10)/10,issues});
+ this.results.push({start:this.start,t:Math.round(t*10)/10,issues});
  this.bad=!!Object.keys(issues).length;this.live=this.bad?fixes[Object.keys(issues)[0]]:'Bu təkrarda yoxlanılan meyarlardan yayınma görünmədi.'
  }
  this.active=false

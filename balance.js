@@ -76,7 +76,7 @@ class BalanceCheck extends FormCheck{
  if(this.samples<6||this.peak<(squat?10:20)||t-this.start<.4){
  this.lost++;this.live='Təkrar seçilmədi. Hərəkəti bal üçün artırma.';this.bad=true
  }else{
- this.results.push({t:Math.round(t*10)/10,issues:{...this.issues},pair:this.pair});
+ this.results.push({start:this.start,t:Math.round(t*10)/10,issues:{...this.issues},pair:this.pair});
  this.bad=Object.keys(this.issues).length>0;this.live=this.bad?fixes[Object.keys(this.issues)[0]]:'Yoxlanılan meyarlardan yayınma görünmədi.'
  }
  this.active=false

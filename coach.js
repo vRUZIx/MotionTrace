@@ -25,6 +25,7 @@ function review(el,f){
 }
 let painted=null;
 function coachView(force=false){
+ window.motionReview?.sync();
  const tr=focusTrack(),c=coachMode();
  $('coach').hidden=!c;
  if(!c)return;

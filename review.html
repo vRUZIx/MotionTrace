@@ -1,0 +1,32 @@
+<style>
+#reviewBox{border:1px solid #b8dcd3;background:#f1faf7;padding:14px;border-radius:16px;margin:12px 0;color:#133e3e}
+#reviewBox h3,#reviewDialog h3{margin:0;font-size:18px}
+#reviewBox p,#reviewDialog p{margin:6px 0;font-size:14px;line-height:1.45}
+.mtTools,#repList{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0}
+#reviewBox button,#reviewDialog button{width:auto;min-height:38px;font-size:14px;padding:8px 12px}
+#reviewBox button.marked{background:#ffebc8;color:#763c08;border-color:#da9838}
+#repList{max-height:146px;overflow:auto}
+#cameraTip{background:#123e41;color:white;padding:10px 14px;border-radius:12px;margin-top:8px;position:sticky;bottom:8px;z-index:2}
+#cameraTip[data-ok=true]{background:#097561}
+#reviewDialog{border:none;border-radius:20px;width:min(610px,94vw);max-height:92dvh;overflow:auto;padding:16px;color:#133e3e}
+#reviewDialog::backdrop{background:#031d21bf}
+#reviewDialog canvas,#reviewDialog video{display:block;width:100%;max-height:46vh;object-fit:contain;background:#102c35;border-radius:12px;touch-action:none}
+#reviewDialog [hidden],#reviewBox [hidden]{display:none!important}
+#mtRange{width:100%;accent-color:#007565;margin:12px 0}
+</style>
+<div id="cameraTip" hidden role="status"></div>
+<div id="reviewBox">
+<h3>Təkrarların icmalı</h3>
+<p id="repStatus">Məşq seçib videonu və ya kameranı aç. Təkrarı seçərək həmin hissəyə bax.</p>
+<div id="repList"></div>
+<div class="mtTools"><button id="mtAll" disabled>Bütün seans</button><button id="mtShare" class="primary" disabled>3D paylaş</button><button id="mtOpen">3D faylı aç</button><input type="file" id="mtFile" accept=".json,.moti,application/json" hidden></div>
+<p id="mtInfo" role="status">Paylaşımda yalnız hərəkət nöqtələri və təkrar qeydləri var. Video və səs əlavə edilmir. Faylı etibar etdiyin şəxslə paylaş.</p>
+</div>
+<dialog id="reviewDialog">
+<div class="mtTools" style="justify-content:space-between"><h3 id="mtTitle"></h3><button id="mtClose">Bağla ✕</button></div>
+<video id="mtVideo" playsinline muted hidden></video><canvas id="mtCanvas" hidden></canvas>
+<p id="mtGap" role="status"></p>
+<input id="mtRange" type="range" min="0" step=".01" aria-label="Təkrarın vaxtı">
+<div class="mtTools"><button id="mtPlay" class="primary">Oynat</button><button id="mtSwap">Moti 3D</button><button id="mtSpeed">1×</button><span id="mtTime"></span></div>
+<p id="mtReason"></p><div class="mtTools" id="mtNav"></div>
+</dialog>

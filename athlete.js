@@ -1,6 +1,6 @@
-function createAthlete(){
+function createAthlete(canvas=$('orbit')){
  const T=window.THREE,V=(...xyz)=>new T.Vector3(...xyz),scene=new T.Scene();
- const render=new T.WebGLRenderer({canvas:$('orbit'),antialias:true,preserveDrawingBuffer:true});
+ const render=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
  render.setSize(1152,720,false);render.setClearColor(0x102c35);
  const human=humanRig(T,scene);
  const cam=new T.OrthographicCamera(-1.74,1.74,1.0875,-1.0875,.01,30);
@@ -65,12 +65,12 @@ function createAthlete(){
   cam.position.copy(target).add(V(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(5));
   cam.lookAt(target);cam.zoom=zoom*factor;cam.updateProjectionMatrix();render.render(scene,cam);
  }
- function pose(t){
+ function pose(t,replay){
   for(const m of contacts)m.visible=true;used=permanent;const limbs=[];
-  const routine=$('routine').value,n=routine||selected(),active=$('side').value==='left'?1:-1;
+  const routine=replay?.type??$('routine').value,n=routine||replay?.joint||selected(),active=(replay?.side??$('side').value)==='left'?1:-1;
   const {lift,secondary}=motion(n,t,!!routine),bad=false;
   $('tag').textContent=bad?'DEMO · Yayınma nümunəsi':'DEMO · 3D';
-  const rad=d=>d*Math.PI/180,deg=routine?0:demoPose(n,$('side').value,t).direction;
+  const rad=d=>d*Math.PI/180,deg=routine?0:demoPose(n,replay?.side??$('side').value,t).direction;
   const sitting=n==='Knee'||n==='Ankle',squat=n==='Squat',lunge=n==='Lunge';
   const breath=Math.sin(t*1.64),drive=n==='Hip'?Math.cos(rad(deg)):0;
   const load=n==='Hip'?.52+.48*Math.sqrt(drive):0,shift=-active*.119*load;
