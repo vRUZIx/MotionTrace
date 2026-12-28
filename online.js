@@ -143,8 +143,8 @@
   const link=chosen,body=$('netText').value.trim();if(!body)return $('netText').focus();
   await netCall('reply',{link,body});drafts.delete(link);latest='';await refresh()
  });
+ window.addEventListener('diarySaved',paint);
  paint();refresh();setInterval(()=>{if(!document.hidden)refresh()},6000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })();
- window.addEventListener('diarySaved',paint);
