@@ -1,0 +1,17 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MotionTrace · Hesab</title>
+<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 20%,#21615a,transparent 55%),#0e2b32;color:#153438;font:16px/1.45 system-ui;display:grid;place-items:center;min-height:100dvh;padding:20px}main{background:white;width:min(435px,100%);padding:clamp(22px,5vw,36px);border-radius:25px;box-shadow:0 25px 80px #03151866}b{display:flex;align-items:center;gap:9px;font-size:22px;letter-spacing:-1px}svg{width:36px;background:#103036;padding:6px;border-radius:10px}h1{font-size:29px;letter-spacing:-1px;margin:20px 0 12px}label{display:block;font-size:14px;font-weight:600;margin:12px 0}input,select,button{font:inherit;width:100%;padding:13px;border:1px solid #cfdedb;border-radius:12px;margin-top:5px;background:white;font-size:16px}button{cursor:pointer;background:#00685e;color:white;font-weight:600}button[type=button]{background:white;color:#00685e;border:0}small{display:block;background:#eff7f4;padding:12px;border-radius:12px;color:#406262}p{color:#933412;font-size:14px}</style>
+<main><b><svg viewBox="0 0 24 24"><path fill="none" stroke="#cfff85" stroke-width="2" d="M1 13h5l4-10 4 18 4-12 2 4h3"/></svg>MotionTrace</b>
+<h1 id="heading">Hesaba giriş</h1><form id="auth">
+<div id="extra" hidden><label>Görünən ad və ya ləqəb<input name="label" maxlength="42"></label><label>Hesab növü<select name="role"><option value="patient">Pasiyent</option><option value="specialist">Mütəxəssis</option></select></label></div>
+<label>E-poçt<input type="email" autocomplete="username" name="email" required maxlength="254"></label>
+<label>Şifrə<input name="password" type="password" autocomplete="current-password" placeholder="Ən azı 12 simvol" minlength="12" maxlength="128" required></label>
+<p id="err" role="alert"></p><button id="go">Daxil ol</button><button type="button" id="switcher">Yeni hesab yarat</button></form>
+<small>Sınaq versiyası · Baza müvəqqətidir. Real pasiyent məlumatı daxil etmə. E-poçt və peşə statusu təsdiqlənmir.</small></main>
+<script>
+const form=document.getElementById('auth'),el=id=>document.getElementById(id);
+let register=false;
+el('switcher').onclick=()=>{register=!register;el('extra').hidden=!register;form.elements.label.required=register;form.elements.password.autocomplete=register?'new-password':'current-password';el('heading').textContent=register?'Qeydiyyat':'Hesaba giriş';el('go').textContent=register?'Hesab yarat':'Daxil ol';el('switcher').textContent=register?'Hesabım var':'Yeni hesab yarat';el('err').textContent=''};
+form.onsubmit=async e=>{e.preventDefault();el('go').disabled=true;
+try{const r=await fetch(register?'/register':'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const x=await r.json();if(!r.ok)throw Error(x.error);location.replace('/')}
+catch(e){el('err').textContent=e.message;el('go').disabled=false}};
+</script></html>

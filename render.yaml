@@ -1,0 +1,21 @@
+databases:
+  - name: motiontrace-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+services:
+  - type: web
+    name: motiontrace-rehab
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci --omit=dev && node build.cjs --cloud
+    startCommand: node server.cjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: motiontrace-db
+          property: connectionString

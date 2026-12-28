@@ -1,0 +1,86 @@
+(()=>{
+ const pro=net.user.role==='specialist';
+ document.querySelector('header').append($('accountHead'));
+ put('netName',(pro?'Mütəxəssis':'Pasiyent')+' · '+net.user.label);
+ $('tabs').hidden=pro;$('home').hidden=pro;$('netSpace').hidden=!pro;
+ $('netLink').hidden=pro;$('daily').after($('netLink'));
+ let chosen=null,pending=null,latest='',dirty=false,seq=0;
+ const drafts=new Map();
+ const notice=(s,warn=false)=>{put('netStatus',s);$('netStatus').classList.toggle('warn',warn)};
+ function paint(){
+  if(!pro){
+   const l=net.link;
+   put('linkedName',l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');
+   $('lookupRow').hidden=!!l;$('consent').hidden=!l&&!pending;
+   $('removeNet').hidden=!l;put('acceptNet',l?'İcazələri saxla':'Paylaşımı təsdiqlə');
+   if(!dirty){$('painOpt').checked=!!l?.pain;$('noteOpt').checked=!!l?.notes}
+   const box=$('messages');box.replaceChildren();
+   if(l)make('h3','Mütəxəssisin rəyləri',box);
+   if(l&&!net.replies.length)make('p','Hələ rəy yoxdur.',box);
+   for(const r of net.replies){const a=make('article','',box);make('small',new Date(r.sent).toLocaleString('az-AZ'),a);make('div',r.body,a)}
+   return
+  }
+  const list=$('netList'),box=$('netView');list.replaceChildren();box.replaceChildren();
+  const p=net.patients.find(x=>x.id===chosen)||net.patients[0];chosen=p?.id;
+  for(const k of drafts.keys())if(!net.patients.some(x=>x.id===k))drafts.delete(k);
+  for(const item of net.patients){
+   const b=make('button',item.label+' · '+item.rows.length+' seans · '+item.id.slice(0,6),list);
+   b.setAttribute('aria-pressed',String(item.id===chosen));b.onclick=()=>{chosen=item.id;paint()}
+  }
+  $('composeNet').hidden=!p;$('netText').value=drafts.get(chosen)||'';
+  if(!p){make('p','Bağlantı gözlənilir.',list);make('h2','İlk pasiyenti əlavə et',box);make('p','Kod yarat və pasiyentə ver. O, öz panelində kodu təsdiqlədikdən sonra seanslar burada görünəcək.',box);return}
+  make('h2',p.label+' · '+p.id.slice(0,6),box);
+  make('p',p.rows.length+' seans · '+new Set(p.rows.map(x=>x.day)).size+' aktiv gün',box);
+  const log=make('div','',box);log.className='netLog';
+  for(const r of p.rows.slice().reverse().sort((a,b)=>b.day.localeCompare(a.day))){
+   const a=make('article','',log);make('strong',r.exercise+' · '+({left:'sol',right:'sağ',both:'hər iki tərəf'})[r.limb],a);
+   make('div',[r.day,r.reps!=null?r.reps+' təkrar':'',r.minutes!=null?r.minutes+' dəq':'',r.pain!=null?'Ağrı '+r.pain+'/10':''].filter(Boolean).join(' · '),a).className='muted';
+   if(r.note)make('p',r.note,a)
+  }
+  if(p.last)make('p','Son rəy · '+p.last,box)
+ }
+ async function refresh(){
+  const request=++seq;
+  try{
+   const data=await netCall('state');if(request!==seq)return;
+   const key=JSON.stringify(data);
+   if(key!==latest){
+    if(!pro&&net.link?.id!==data.link?.id){dirty=false;pending=null}
+    if(!pro&&net.user.rev!==data.user.rev&&!netSaving){
+     const fresh=await netCall('init');if(request!==seq||netSaving)return;
+     db=validate(fresh.diary);net.rev=fresh.rev;render()
+    }
+    latest=key;net={...data,rev:net.rev};paint()
+   }
+   notice('Sinxronlaşdırıldı · '+new Date().toLocaleTimeString('az-AZ'))
+  }catch(e){notice('Əlaqə kəsildi. Yenidən yoxlanılır…',true)}
+ }
+ function action(id,fn){$(id).onclick=async()=>{
+  $(id).disabled=true;seq++;
+  try{await fn()}catch(e){notice(e.message,true);put('alert',e.message)}finally{$(id).disabled=false}
+ }}
+ action('exitNet',async()=>{await netCall('logout');location.replace('/')});
+ action('newCode',async()=>{const r=await netCall('invite');put('codeOut',r.code)});
+ $('inviteCode').oninput=()=>{pending=null;dirty=false;paint()};
+ action('lookup',async()=>{const code=$('inviteCode').value.trim();const m=await netCall('lookup',{code});if(code===$('inviteCode').value.trim()){pending={...m,code};paint()}});
+ $('painOpt').onchange=$('noteOpt').onchange=()=>dirty=true;
+ action('acceptNet',async()=>{
+  const opts={pain:$('painOpt').checked,notes:$('noteOpt').checked};
+  if(net.link)await netCall('privacy',{link:net.link.id,...opts});
+  else await netCall('link',{specialist:pending.id,code:pending.code,consent:true,...opts});
+  pending=null;dirty=false;$('inviteCode').value='';latest='';await refresh()
+ });
+ async function remove(){
+  if(!confirm('Əlaqə kəsiləcək və ortaq rəylər silinəcək. Davam edək?'))return;
+  await netCall('unlink',{link:pro?chosen:net.link.id});await refresh()
+ }
+ action('removeNet',remove);action('disconnectNet',remove);
+ $('netText').oninput=()=>drafts.set(chosen,$('netText').value);
+ action('sendNet',async()=>{
+  const link=chosen,body=$('netText').value.trim();if(!body)return $('netText').focus();
+  await netCall('reply',{link,body});drafts.delete(link);latest='';await refresh()
+ });
+ paint();refresh();setInterval(()=>{if(!document.hidden)refresh()},6000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+})();

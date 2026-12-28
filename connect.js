@@ -42,7 +42,7 @@ setInterval(refreshDate,30000);
 setupBalance();setupSpeaker();refreshCoach();render();show('home');
 const guide='Android · Chrome menyusundan tətbiqi quraşdır. iPhone · Safari-də Paylaş → Ana ekrana əlavə et.';
 put('offline','Bu fayl versiyasıdır. Telefona quraşdırmaq üçün HTTPS ilə açılmış mobil versiya lazımdır.');
-if(location.protocol!=='file:'){
+if(typeof net!=='undefined')put('offline','Hesab və sinxronizasiya üçün internet lazımdır.');else if(location.protocol!=='file:'){
  put('offline',guide+' Oflayn fayllar hazırlanır…');
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>put('offline',guide+' Oflayn fayllar hazırdır.')).catch(()=>put('offline','Oflayn quraşdırma alınmadı. HTTPS bağlantısını yoxla.'));
  else put('offline','Bu brauzerdə oflayn quraşdırma əlçatan deyil.')

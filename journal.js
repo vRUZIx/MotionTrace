@@ -9,9 +9,18 @@ function validate(data){
  return data
 }
 let db={version:1,plans:[],records:[]},raw=null,attached=null;
-try{raw=localStorage.getItem(key);if(raw)db=validate(JSON.parse(raw))}
+if(typeof net!=='undefined')db=validate(net.diary||db);else try{raw=localStorage.getItem(key);if(raw)db=validate(JSON.parse(raw))}
 catch{put('alert','Gündəliyi oxumaq olmadı. Brauzerin yaddaşını yoxla.');raw=undefined}
-function save(next,message){
+async function save(next,message){
+ if(typeof net!=='undefined'){
+  if(netSaving)return false;
+  netSaving=true;
+  try{
+   const result=await netCall('save',{diary:validate(next),rev:net.rev});
+   net.rev=net.user.rev=result.rev;db=next;render();put('alert',message);return true
+  }catch(e){put('alert','Saxlanmadı. '+e.message);return false}
+  finally{netSaving=false}
+ }
  try{
  if(localStorage.getItem(key)!==raw){put('alert','Yaddaş dəyişib və ya oxunmur. Səhifəni yenilə.');return false}
  const str=JSON.stringify(validate(next));localStorage.setItem(key,str);raw=str;db=next;
@@ -23,12 +32,12 @@ for(let i=0;i<=10;i++)$('pain').add(new Option(i,i));
 const checks=['B.e.','Ç.a.','Ç.','C.a.','C.','Ş.','B.'].map((s,i)=>{
  const l=make('label','',$('week')),c=make('input','',l);c.type='checkbox';c.value=(i+1)%7;make('span',s,l);return c
 });
-$('setPlan').onclick=()=>{
+$('setPlan').onclick=async()=>{
  if(!$('minuteGoal').reportValidity())return;
  const minutes=optional('minuteGoal');
  const from=today(),week=checks.filter(c=>c.checked).map(c=>+c.value);
  if(minutes&&!week.length){put('alert','Hədəf üçün ən az bir məşq günü seç.');return}
- if(save({...db,plans:[...db.plans.filter(p=>p.from<from),{from,week,minutes}]},week.length?'Plan saxlanıldı.':'Plan bu gündən dayandırıldı.'))window.scrollTo(0,0)
+ if(await save({...db,plans:[...db.plans.filter(p=>p.from<from),{from,week,minutes}]},week.length?'Plan saxlanıldı.':'Plan bu gündən dayandırıldı.'))window.scrollTo(0,0)
 };
 const group=r=>[r.exercise.trim().toLocaleLowerCase('az'),r.region,r.limb].join('|');
 const title=r=>r.exercise+' · '+names[r.region]+' · '+(r.limb==='both'?'hər iki tərəf':r.limb==='left'?'sol':'sağ');
@@ -93,10 +102,10 @@ function detach(){
 }
 $('detach').onclick=detach;
 const optional=id=>$(id).value===''?null:+$(id).value;
-$('entry').onsubmit=e=>{
+$('entry').onsubmit=async e=>{
  e.preventDefault();if(!$('exercise').value.trim())return $('exercise').focus();
  const r={source:'manual',span:null,tempo:null,swing:null,coverage:null,...attached,exercise:$('exercise').value.trim(),region:$('region').value,limb:$('limb').value,day:$('date').value,reps:optional('reps'),pain:optional('pain'),minutes:optional('minutes'),note:$('note').value};
- if(save({...db,records:[...db.records,r]},'Seans saxlanıldı.')){
+ if(await save({...db,records:[...db.records,r]},'Seans saxlanıldı.')){
  $('record').hidden=true;$('entry').reset();detach();$('date').value=today();$('filter').value=group(r);historyView();updateDaily();if(r.day!==today()){$('reportDay').value=r.day;show('history');put('alert','Seans saxlanıldı.')}window.scrollTo(0,0)
  }
 };
