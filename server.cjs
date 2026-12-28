@@ -14,7 +14,11 @@ function validateProgram(p){
   check(validText(x?.name,65)&&['left','right','both'].includes(x.side)&&['reps','seconds','minutes'].includes(x.unit));
   check(Number.isInteger(x.sets)&&x.sets>=1&&x.sets<=99&&Number.isInteger(x.amount)&&x.amount>=1&&x.amount<=9999);
   check(typeof x.note==='string'&&x.note.length<=400);
-  return {name:x.name.trim(),side:x.side,sets:x.sets,amount:x.amount,unit:x.unit,note:x.note.trim()}
+  if(x.motion){
+   check(['Knee','Elbow','Squat','SideSquat','Lunge','Lateral','Forward'].includes(x.motion));
+   check(['Squat','Lateral'].includes(x.motion)===(x.side==='both')&&x.unit==='reps');
+  }
+  return {...(x.motion?{motion:x.motion}:{}),name:x.name.trim(),side:x.side,sets:x.sets,amount:x.amount,unit:x.unit,note:x.note.trim()}
  });
  return {title:p.title.trim(),start:p.start,end:p.end,days:[...new Set(p.days)],items}
 }
@@ -185,7 +189,14 @@ function queue(email,kind){
    }else{
     if(path==='/save'){
      const d=a.diary;check(d?.version===1&&Array.isArray(d.records)&&Array.isArray(d.plans)&&d.records.every(r=>validText(r.exercise,65)&&/^\d{4}-\d\d-\d\d$/.test(r.day)&&['left','right','both'].includes(r.limb)&&typeof r.note==='string'&&r.note.length<=400&&[r.minutes,r.pain,r.reps].every(v=>v===null||Number.isFinite(v))));
-     const [result]=await query('UPDATE members SET diary=$1,rev=rev+1 WHERE id=$2 AND rev=$3 RETURNING rev',JSON.stringify(d),id,a.rev);
+     const params=[JSON.stringify(d),id,a.rev];
+     let guard='';
+     if(a.assignment){
+      const {link,revision}=a.assignment;
+      guard=' AND EXISTS (SELECT 1 FROM links WHERE patient=$2 AND id=$4 AND program_rev=$5 AND program IS NOT NULL)';
+      params.push(link,revision)
+     }
+     const [result]=await query('UPDATE members SET diary=$1,rev=rev+1 WHERE id=$2 AND rev=$3'+guard+' RETURNING rev',...params);
      check(result,409,'Gündəlik başqa cihazda dəyişib. Səhifəni yenilə.');return send(result)
     }
     if(path==='/lookup'||path==='/link'){

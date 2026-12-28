@@ -147,3 +147,4 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })();
+ window.addEventListener('diarySaved',paint);

@@ -11,13 +11,13 @@ function validate(data){
 let db={version:1,plans:[],records:[]},raw=null,attached=null;
 if(typeof net!=='undefined')db=validate(net.diary||db);else try{raw=localStorage.getItem(key);if(raw)db=validate(JSON.parse(raw))}
 catch{put('alert','Gündəliyi oxumaq olmadı. Brauzerin yaddaşını yoxla.');raw=undefined}
-async function save(next,message){
+async function save(next,message,assignment){
  if(typeof net!=='undefined'){
   if(netSaving)return false;
   netSaving=true;
   try{
-   const result=await netCall('save',{diary:validate(next),rev:net.rev});
-   net.rev=net.user.rev=result.rev;db=next;render();put('alert',message);return true
+   const result=await netCall('save',{diary:validate(next),rev:net.rev,assignment});
+   net.rev=net.user.rev=result.rev;db=next;render();window.dispatchEvent(new Event('diarySaved'));put('alert',message);return true
   }catch(e){put('alert','Saxlanmadı. '+e.message);return false}
   finally{netSaving=false}
  }

@@ -16,7 +16,24 @@ function programUI(pro,refresh){
  }
  function add(x){
   const f=$('rxTemplate').content.firstElementChild.cloneNode(true);
-  for(const el of f.querySelectorAll('[name]'))if(x)el.value=x[el.name];
+  const field=n=>f.querySelector('[name='+n+']');
+  const selector=document.createElement('select');selector.name='motion';
+  selector.add(new Option('Sərbəst hərəkət · AI olmadan',''));
+  for(const [id,name] of Object.entries(exercises))selector.add(new Option(name,id));
+  const label=document.createElement('label');label.textContent='Moti və AI rejimi';label.append(selector);
+  f.querySelector('legend').after(label);
+  if(x)for(const el of f.querySelectorAll('[name]'))el.value=x[el.name]??'';
+  function configure(){
+   const type=selector.value,both=!!profiles[type]?.both;
+   field('name').readOnly=!!type;
+   if(type){field('name').value=exercises[type];field('unit').value='reps'}
+   field('unit').disabled=!!type;
+   field('side').disabled=both;
+   field('side').querySelector('[value=both]').disabled=!!type&&!both;
+   if(both)field('side').value='both';
+   else if(type&&field('side').value==='both')field('side').value='left'
+  }
+  selector.onchange=configure;configure();
   f.querySelector('button').onclick=()=>{f.remove();count()};
   items.append(f);count()
  }
@@ -56,12 +73,13 @@ function programUI(pro,refresh){
    const a=make('article','',box);
    make('strong',(i+1)+'. '+x.name+' · '+({left:'sol',right:'sağ',both:'hər iki tərəf'})[x.side],a);
    make('div',x.sets+' set × '+x.amount+' '+({seconds:'saniyə',minutes:'dəqiqə',reps:'təkrar'})[x.unit],a);
-   if(x.note)make('p',x.note,a)
+   if(x.note)make('p',x.note,a);
+   if(x.motion)guided.card(a,x,i,pro);
   })
  }
  return {
   patient(l){
-   panel.replaceChildren();panel.hidden=!l?.program;
+   guided.sync(l);panel.replaceChildren();panel.hidden=!l?.program;
    if(panel.hidden)return;
    make('h2','Fərdi məşq proqramım',panel);make('small',l.label,panel);
    const box=make('div','',panel);box.className='rxCard';show(l.program,box)

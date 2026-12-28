@@ -40,9 +40,14 @@ const {PGlite}=require('@electric-sql/pglite');
  await m('reply',{link:info.id,body:'ok'});assert.equal((await p('state')).replies[0].body,'ok');
  await p('unlink',{link:info.id});assert.equal((await m('state')).patients.length,0);await m('reply',{link:info.id,body:'blocked'},403);
  await p('logout');await p('init',{},401);await p('login',{...auth,password:'wrong-password'},401);await p('login',auth);assert.equal((await p('init')).diary.records.length,1);
+ for(const motion of ['Unknown','Elbow']){
+  await m('program',{...data,program:{...program,items:[{...program.items[0],motion}]}},400)
+ }
+ program.items[0].motion='Squat';
  const second=client(),next='updated-test-pass-992';
  await second('login',auth);await second('init');
  await p('password',{current:'invalid',next},403);
+ await p('save',{diary,rev:1,assignment:{link:info.id,revision:1,index:0}},409);
  await p('password',{current:auth.password,next});
  await second('init',{},401);await p('init',{},401);
  await p('login',auth,401);await p('login',{...auth,password:next});await p('init');
