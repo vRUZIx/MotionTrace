@@ -27,3 +27,34 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 <div id="messages"></div></section>
 <div class="page" id="netSpace" hidden><div class="netTop"><small>MotionTrace · Reabilitasiya</small><h1>Mütəxəssis paneli</h1><div class="netRow"><button id="newCode">Dəvət kodu yarat</button><span id="codeOut"></span></div>Birdəfəlik kod 15 dəqiqə işləyir. Yeni kod əvvəlkini ləğv edir. Kodu yalnız pasiyentinə ver.</div>
 <div class="netGrid"><section><h2>Pasiyentlər</h2><div id="netList"></div></section><section><div id="netView"></div><div id="composeNet" hidden><label>Pasiyentə rəy<textarea id="netText" maxlength="1500" rows="4"></textarea></label><div class="netRow"><button class="primary" id="sendNet">Rəyi göndər</button><button id="disconnectNet">Əlaqəni kəs</button></div></div></section></div></div>
+
+<style>
+#rxDialog{border:0;border-radius:22px;width:min(640px,94vw);max-height:90dvh;padding:22px;color:#133f39;background:white;margin:auto;overflow:auto}
+#rxDialog::backdrop{background:#082d36aa}
+#rxDialog fieldset,.rxCard{min-width:0;padding:14px;border:1px solid #bedbd4;border-radius:15px;margin:12px 0;background:#f4faf9;overflow-wrap:anywhere}
+#rxDialog legend,.rxCard strong{font-weight:700;color:#086459}
+#rxDialog .netRow>label{flex:1 1 110px}
+#rxDays label{display:flex;align-items:center;gap:4px}
+#rxDays input{width:18px;height:18px;accent-color:#086459}
+#rxDays{display:flex;gap:12px;flex-wrap:wrap}
+#rxDialog input:not([type=checkbox]),#rxDialog select,#rxDialog textarea{display:block;box-sizing:border-box;width:100%;padding:10px;border:1px solid #aacac3;border-radius:9px;font:inherit;background:white;color:#113c36}
+#rxDialog button{padding:10px;border-radius:10px;cursor:pointer}
+#rxError{color:#a73228}#rxPatient{grid-column:1/-1}
+.rxCard p{white-space:pre-wrap;margin:6px 0}
+</style>
+<dialog id="rxDialog" aria-labelledby="rxHeading"><form id="rxForm">
+<h2 id="rxHeading"></h2>
+<label>Proqramın adı<input id="rxTitle" maxlength="80" required></label>
+<div class="netRow"><label>Başlanğıc<input type="date" required id="rxStart"></label><label>Son gün<input type="date" required id="rxEnd"></label></div>
+<fieldset><legend>Məşq günləri</legend><div id="rxDays"></div></fieldset>
+<div id="rxItems"></div><button type="button" id="rxAdd">＋ Hərəkət əlavə et</button>
+<p id="rxError" role="alert"></p><div class="netRow"><button class="primary" id="rxSubmit">Proqramı göndər</button><button type="button" id="rxCancel">Bağla</button></div>
+</form></dialog>
+<template id="rxTemplate"><fieldset><legend>Hərəkət</legend>
+<label>Hərəkətin adı<input name="name" maxlength="65" required></label>
+<div class="netRow"><label>Tərəf<select name="side"><option value="left">Sol</option><option value="right">Sağ</option><option value="both">Hər iki tərəf</option></select></label>
+<label>Set sayı<input type="number" name="sets" min="1" max="99" required></label></div>
+<div class="netRow"><label>Hər setdə<input type="number" name="amount" min="1" max="9999" required></label>
+<label>Ölçü<select name="unit"><option value="reps">Təkrar</option><option value="seconds">Saniyə</option><option value="minutes">Dəqiqə</option></select></label></div>
+<label>İcra qeydi (istəyə görə)<textarea name="note" maxlength="400" rows="2"></textarea></label>
+<button type="button">Hərəkəti sil</button></fieldset></template>

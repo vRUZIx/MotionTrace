@@ -4,12 +4,13 @@
  put('netName',(pro?'Mütəxəssis':'Pasiyent')+' · '+net.user.label);
  $('tabs').hidden=pro;$('home').hidden=pro;$('netSpace').hidden=!pro;
  $('netLink').hidden=pro;$('daily').after($('netLink'));
+ const rx=programUI(pro,refresh);
  let chosen=null,pending=null,latest='',dirty=false,seq=0;
  const drafts=new Map();
  const notice=(s,warn=false)=>{put('netStatus',s);$('netStatus').classList.toggle('warn',warn)};
  function paint(){
   if(!pro){
-   const l=net.link;
+   const l=net.link;rx.patient(l);
    put('linkedName',l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');
    $('lookupRow').hidden=!!l;$('consent').hidden=!l&&!pending;
    $('removeNet').hidden=!l;put('acceptNet',l?'İcazələri saxla':'Paylaşımı təsdiqlə');
@@ -30,6 +31,7 @@
   $('composeNet').hidden=!p;$('netText').value=drafts.get(chosen)||'';
   if(!p){make('p','Bağlantı gözlənilir.',list);make('h2','İlk pasiyenti əlavə et',box);make('p','Kod yarat və pasiyentə ver. O, öz panelində kodu təsdiqlədikdən sonra seanslar burada görünəcək.',box);return}
   make('h2',p.label+' · '+p.id.slice(0,6),box);
+  rx.specialist(p,box);
   make('p',p.rows.length+' seans · '+new Set(p.rows.map(x=>x.day)).size+' aktiv gün',box);
   const log=make('div','',box);log.className='netLog';
   for(const r of p.rows.slice().reverse().sort((a,b)=>b.day.localeCompare(a.day))){
@@ -71,7 +73,7 @@
   pending=null;dirty=false;$('inviteCode').value='';latest='';await refresh()
  });
  async function remove(){
-  if(!confirm('Əlaqə kəsiləcək və ortaq rəylər silinəcək. Davam edək?'))return;
+  if(!confirm('Əlaqə kəsiləcək və təyin edilmiş proqram və ortaq rəylər silinəcək. Davam edək?'))return;
   await netCall('unlink',{link:pro?chosen:net.link.id});await refresh()
  }
  action('removeNet',remove);action('disconnectNet',remove);

@@ -4,10 +4,26 @@ const derive=require('node:util').promisify(crypto.scrypt);
 const uid=()=>crypto.randomUUID(),token=()=>crypto.randomBytes(32).toString('hex');
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
 const password=(p,s)=>derive(p,s,64,{N:131072,r:8,p:1,maxmem:160*1024*1024});
+function validateProgram(p){
+ if(p===null)return null;
+ const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+ check(validText(p?.title,80)&&date(p.start)&&date(p.end)&&p.start<=p.end);
+ check(Array.isArray(p.days)&&p.days.length&&p.days.length<=7&&p.days.every(n=>Number.isInteger(n)&&n>=0&&n<=6));
+ check(Array.isArray(p.items)&&p.items.length&&p.items.length<=12);
+ const items=p.items.map(x=>{
+  check(validText(x?.name,65)&&['left','right','both'].includes(x.side)&&['reps','seconds','minutes'].includes(x.unit));
+  check(Number.isInteger(x.sets)&&x.sets>=1&&x.sets<=99&&Number.isInteger(x.amount)&&x.amount>=1&&x.amount<=9999);
+  check(typeof x.note==='string'&&x.note.length<=400);
+  return {name:x.name.trim(),side:x.side,sets:x.sets,amount:x.amount,unit:x.unit,note:x.note.trim()}
+ });
+ return {title:p.title.trim(),start:p.start,end:p.end,days:[...new Set(p.days)],items}
+}
 const schema=[
  "CREATE TABLE IF NOT EXISTS members(id uuid PRIMARY KEY,email text UNIQUE NOT NULL,label text NOT NULL,role text NOT NULL,salt text NOT NULL,hash text NOT NULL, diary jsonb NOT NULL DEFAULT '{\"version\":1,\"records\":[],\"plans\":[]}',rev int DEFAULT 0, invite text UNIQUE,until_at timestamptz)",
  'CREATE TABLE IF NOT EXISTS sessions(id text PRIMARY KEY,member uuid REFERENCES members ON DELETE CASCADE,expires timestamptz NOT NULL)',
  'CREATE TABLE IF NOT EXISTS links(id uuid PRIMARY KEY,patient uuid UNIQUE REFERENCES members, specialist uuid REFERENCES members, pain boolean NOT NULL, notes boolean NOT NULL)',
+ 'ALTER TABLE links ADD COLUMN IF NOT EXISTS program jsonb',
+ 'ALTER TABLE links ADD COLUMN IF NOT EXISTS program_rev integer NOT NULL DEFAULT 0',
  'CREATE TABLE IF NOT EXISTS replies(id uuid PRIMARY KEY,link uuid REFERENCES links ON DELETE CASCADE,body text NOT NULL,sent timestamptz DEFAULT now())'
 ];
 const check=(ok,status=400,msg='Məlumatları yoxla.')=>{if(!ok)throw Object.assign(Error(msg),{status})};
@@ -64,15 +80,22 @@ async function create(db,origin){
    if(path==='/logout'){await query('DELETE FROM sessions WHERE id=$1',sid);set('',0);return send({ok:true})}
    if(path==='/init'||path==='/state'){
     if(role==='patient'){
-     const [link]=await query('SELECT l.id,l.pain,l.notes,m.label FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
+     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.notes,m.label FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
      const replies=await query('SELECT r.body,r.sent FROM replies r JOIN links l ON l.id=r.link WHERE l.patient=$1 ORDER BY r.sent DESC LIMIT 40',id);
      const [data]=path==='/init'?await query('SELECT diary,rev FROM members WHERE id=$1',id):[];
      return send({user,link,replies,...data})
     }
-    const rows=await query('SELECT l.id,m.label,m.diary,l.pain,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 ORDER BY m.label,l.id',id);
+    const rows=await query('SELECT l.id,l.program,l.program_rev,m.label,m.diary,l.pain,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 ORDER BY m.label,l.id',id);
     return send({user,patients:rows.map(({diary,...l})=>({...l,rows:strip(diary,l)}))})
    }
    if(role==='specialist'){
+    if(path==='/program'){
+     const program=validateProgram(a.program);
+     check(Number.isInteger(a.rev)&&a.rev>=0);
+     const rows=await query('UPDATE links SET program=$1,program_rev=program_rev+1 WHERE id=$2 AND specialist=$3 AND program_rev=$4 RETURNING program_rev',program?JSON.stringify(program):null,a.link,id,a.rev);
+     check(rows.length,409,'Əlaqə və ya proqram dəyişib. Proqramı yenidən aç.');
+     return send(rows[0])
+    }
     if(path==='/invite'){
      const code=crypto.randomBytes(6).toString('hex').toUpperCase();
      await query("UPDATE members SET invite=$1,until_at=now()+interval '15 minutes' WHERE id=$2",digest(code),id);return send({code})
