@@ -21,7 +21,7 @@ const drawProgress=(()=>{
  .pa .paLine small{font-size:12px}
  `,document.head);
  const side={left:'sol',right:'sağ',both:'hər iki tərəf'};
- const fmt=v=>Number(v.toFixed(1)).toLocaleString('az-AZ');
+ const fmt=v=>String(Number(v.toFixed(1))).replace('.',',');
  const short=d=>d.slice(5).split('-').reverse().join('.');
  let selectedId,days=14,filter='';
  function div(parent,cls){const e=make('div','',parent);e.className=cls;return e}
@@ -56,11 +56,29 @@ const drawProgress=(()=>{
    area.replaceChildren();
    let stats=progressStats(p,today(),days,filter);
    if(filter&&!stats.choices.has(filter)){filter='';stats=progressStats(p,today(),days)}
-   make('h3','İnkişaf göstəriciləri',area);
+   const header=div(area,'paLine');
+   make('h3','İnkişaf göstəriciləri',header);
+   const pdf=make('button','PDF hesabatı yüklə',header);
+   pdf.type='button';pdf.className='primary';pdf.id='progressPDF';
+   const feedback=make('small','',area);feedback.setAttribute('role','status');
+   pdf.onclick=async()=>{
+    pdf.disabled=true;feedback.textContent='Hesabat hazırlanır…';
+    const body={account:net.user.id,link:p.id,days,filter,day:today()};
+    try{
+     const response=await fetch('/progress.pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+     if(!response.ok)throw Error((await response.json()).error);
+     const file=await response.blob();
+     if(!pdf.isConnected||file.type!=='application/pdf')return;
+     const a=make('a','',area);a.download='MotionTrace-'+body.day+'.pdf';
+     a.href=URL.createObjectURL(file);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+     feedback.textContent='PDF hazırdır. Faylı məxfi saxla.'
+    }catch(e){feedback.textContent=e.message||'Hesabat hazırlanmadı.'}
+    finally{pdf.disabled=false}
+   };
    const top=div(area,'paTop');
    make('b','Cari proqram · bu günədək',top);
    if(stats.due){
-    make('strong',stats.percent+'%',top);
+    make('strong',stats.dueLabel,top);
     const meter=make('progress','',top);meter.max=stats.due;meter.value=stats.done;meter.setAttribute('aria-label','Tamamlanan setlər');
     make('span',stats.done+' / '+stats.due+' set tamamlanıb',top);
     const details=make('details','',top);make('summary','Hərəkətlər üzrə bölgü',details);
@@ -72,7 +90,7 @@ const drawProgress=(()=>{
    if(stats.total){
     const full=div(top,'paLine');full.style.width='100%';full.style.borderTop='1px solid #63928b';full.style.paddingTop='10px';
     make('span','Bütün proqram · '+stats.done+' / '+stats.total+' set',full);
-    make('b',stats.overall+'%',full)
+    make('b',stats.overallLabel,full)
    }
    const controls=div(area,'paControls');
    function select(label,options,value,set){

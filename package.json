@@ -9,6 +9,8 @@
     "test": "node test.cjs && node diary.test.cjs && node daily.test.cjs && node form.test.cjs && node balance.test.cjs && node voice.test.cjs && node demo.test.cjs && node counting.test.cjs"
   },
   "dependencies": {
+    "dejavu-fonts-ttf": "^2.37.3",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {

@@ -22,3 +22,5 @@ p.pain=p.span=false;s=read(start);
 assert.equal(s.series.at(-1).pain,null);assert.equal(s.series.at(-1).span,null);
 p.program=null;assert.equal(read(start).percent,null);
 console.log('PASS: progress, scheduled sets, consent, missing data, side and date filters');
+
+for(const [a,b,label] of [[0,0,'—'],[0,840,'0%'],[1,840,'0,12%'],[1,10001,'<0,01%'],[1,100,'1%'],[3,3,'100%']])assert.equal(stats.completionLabel(a,b),label);

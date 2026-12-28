@@ -8,6 +8,12 @@ const {PGlite}=require('@electric-sql/pglite');
   let cookie='',account;
   return async(path,data={},status=200)=>{
    const r=await fetch(url+'/'+path,{method:'POST',headers:{'Content-Type':'application/json',origin,cookie},body:JSON.stringify({...data,account})});
+   if(path==='progress.pdf'&&r.ok){
+    assert.equal(status,200);assert.equal(r.headers.get('content-type'),'application/pdf');
+    assert.equal(r.headers.get('cache-control'),'no-store');
+    const pdf=Buffer.from(await r.arrayBuffer());
+    assert.equal(pdf.subarray(0,5).toString(),'%PDF-');return pdf
+   }
    const body=await r.json();assert.equal(r.status,status,path+' '+JSON.stringify(body).slice(0,120));
    if(path==='init'&&r.ok)account=body.user.id;
    if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return body
@@ -44,7 +50,12 @@ const {PGlite}=require('@electric-sql/pglite');
  await p('privacy',{link:info.id,span:true});assert.equal((await m('state')).patients[0].rows[0].span,62);
  await p('privacy',{link:info.id,pain:true});assert.ok(!('span' in (await m('state')).patients[0].rows[0]));assert.equal((await m('state')).patients[0].rows[0].pain,3);
  await m('reply',{link:info.id,body:'ok'});assert.equal((await p('state')).replies[0].body,'ok');
- await p('unlink',{link:info.id});assert.equal((await m('state')).patients.length,0);await m('reply',{link:info.id,body:'blocked'},403);
+ const requestPDF={link:info.id,days:14,day:new Date().toISOString().slice(0,10),filter:''};
+ await p('progress.pdf',requestPDF,403);await other('progress.pdf',requestPDF,403);
+ await m('progress.pdf',{...requestPDF,days:99},400);await m('progress.pdf',requestPDF);
+ await p('privacy',{link:info.id,pain:false,span:false});await m('progress.pdf',requestPDF);
+ await p('unlink',{link:info.id});await m('progress.pdf',requestPDF,403);
+ console.log('PASS: PDF export, role, scope and revocation');assert.equal((await m('state')).patients.length,0);await m('reply',{link:info.id,body:'blocked'},403);
  await p('logout');await p('init',{},401);await p('login',{...auth,password:'wrong-password'},401);await p('login',auth);assert.equal((await p('init')).diary.records.length,1);
  const second=client(),next='updated-test-pass-992';
  await second('login',auth);await second('init');

@@ -1,3 +1,16 @@
+function completionValue(done,total){
+ if(!total)return null;
+ const n=100*done/total;
+ return n<1?n:Math.floor(n)
+}
+function completionLabel(done,total){
+ if(!total)return '—';
+ if(done===0)return '0%';
+ const percent=completionValue(done,total);
+ if(percent<0.01)return '<0,01%';
+ if(percent<1)return String(Number(percent.toFixed(percent>0.99?4:2))).replace('.',',')+'%';
+ return Math.floor(percent)+'%'
+}
 function progressStats(patient,day,period,filter=''){
  const {rows,program:v}=patient;
  const dayNumber=s=>Date.parse(s+'T00:00:00Z')/86400000;
@@ -50,6 +63,6 @@ function progressStats(patient,day,period,filter=''){
  for(const p of series)for(const k of ['reps','pain','span']){
   const a=p[k];p[k]=a.length?sum(a)/(k==='reps'?1:a.length):null
  }
- return {series,choices,items,due,done,total,overall:total?Math.floor(100*done/total):null,percent:due?Math.floor(100*done/due):null,previous,count:sum(series.map(p=>p.count)),active:series.filter(p=>p.count).length}
+ return {series,choices,items,due,done,total,dueLabel:completionLabel(done,due),overallLabel:completionLabel(done,total),overall:completionValue(done,total),percent:completionValue(done,due),previous,count:sum(series.map(p=>p.count)),active:series.filter(p=>p.count).length}
 }
-if(typeof module!=='undefined')module.exports=progressStats;
+if(typeof module!=='undefined'){module.exports=progressStats;module.exports.completionLabel=completionLabel;}
