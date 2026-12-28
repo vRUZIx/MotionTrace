@@ -20,6 +20,7 @@ function validateProgram(p){
 }
 const schema=[
  "CREATE TABLE IF NOT EXISTS members(id uuid PRIMARY KEY,email text UNIQUE NOT NULL,label text NOT NULL,role text NOT NULL,salt text NOT NULL,hash text NOT NULL, diary jsonb NOT NULL DEFAULT '{\"version\":1,\"records\":[],\"plans\":[]}',rev int DEFAULT 0, invite text UNIQUE,until_at timestamptz)",
+ 'ALTER TABLE members ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS verify_key text, ADD COLUMN IF NOT EXISTS verify_until timestamptz, ADD COLUMN IF NOT EXISTS reset_key text, ADD COLUMN IF NOT EXISTS reset_until timestamptz, ADD COLUMN IF NOT EXISTS trial_until timestamptz',
  'CREATE TABLE IF NOT EXISTS sessions(id text PRIMARY KEY,member uuid REFERENCES members ON DELETE CASCADE,expires timestamptz NOT NULL)',
  'CREATE TABLE IF NOT EXISTS links(id uuid PRIMARY KEY,patient uuid UNIQUE REFERENCES members, specialist uuid REFERENCES members, pain boolean NOT NULL, notes boolean NOT NULL)',
  'ALTER TABLE links ADD COLUMN IF NOT EXISTS program jsonb',
@@ -30,7 +31,24 @@ const check=(ok,status=400,msg='Məlumatları yoxla.')=>{if(!ok)throw Object.ass
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
 const strip=(d,l)=>d.records.map(r=>({day:r.day,exercise:r.exercise,limb:r.limb,reps:r.reps,minutes:r.minutes,...l.pain?{pain:r.pain}:{},...l.notes?{note:r.note}:{}}));
 const file=n=>fs.readFileSync(n,'utf8').replace(/\r/g,'');
-async function create(db,origin){
+async function create(db,origin,testMailer){
+const deliver=process.env.RESEND_API_KEY&&process.env.MAIL_FROM?async(to,kind,key)=>{
+ const reset=kind==='reset';
+ const subject=reset?'MotionTrace · Şifrənin bərpası':'MotionTrace · E-poçtu təsdiqlə';
+ const text=subject+'\n\nBu birdəfəlik keçidi 20 dəqiqə ərzində aç:\n'+origin+'/access#'+kind+'='+key+'\n\nSorğunu sən göndərməmisənsə, məktubu nəzərə alma. Keçidi heç kimlə paylaşma.';
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.MAIL_FROM,to:[to],subject,text})});
+ if(!r.ok)throw Error('Delivery failed')
+}:null;
+const mailer=testMailer||deliver;
+async function issue(email,kind){
+ const raw=token();
+ const [m]=await query(`UPDATE members SET ${kind}_key=$1,${kind}_until=now()+interval '20 minutes' WHERE email=$2 AND (${kind}_until IS NULL OR ${kind}_until<now()+interval '19 minutes') RETURNING id`,digest(raw),email);
+ if(m)await mailer(email,kind,raw)
+}
+function queue(email,kind){
+ issue(email,kind).catch(()=>console.error('Mail delivery failed',kind))
+}
+
  const query=async(sql,...args)=>(await db.query(sql,args)).rows;
  for(const s of schema)await query(s);
  const online=file('cloud.html').replace('Gündəlik yalnız bu brauzerdə saxlanır. Video saxlanmır. Məlumatlar şifrələnməyib. Sayt məlumatlarını silsən, gündəlik itə bilər. Cihaz dəyişəndə həmin nüsxəni bərpa et.','Hesab gündəliyi serverdə saxlanır. Video cihazda qalır. Test bazası müvəqqətidir.');
@@ -50,11 +68,37 @@ async function create(db,origin){
    const path=req.url.split('?')[0];
    if(path==='/health'){await query('SELECT 1');return send({ok:true})}
    const sid=digest((req.headers.cookie||'').split('; ').find(c=>c.startsWith(cookie+'='))?.split('=')[1]||'');
-   const [user]=await query('SELECT m.id,m.label,m.role,m.rev FROM members m JOIN sessions s ON s.member=m.id WHERE s.id=$1 AND s.expires>now()',sid);
+   const [user]=await query('SELECT m.id,m.label,m.role,m.rev,m.email,m.verified,m.trial_until,CASE WHEN m.trial_until>now() THEN 30 ELSE 3 END AS capacity FROM members m JOIN sessions s ON s.member=m.id WHERE s.id=$1 AND s.expires>now()',sid);
+   if(user)user.mailReady=!!mailer;
    if(req.method==='GET'&&path==='/')return send(user?online:login,200,true);
+   if(req.method==='GET'&&path==='/access')return send(login,200,true);
    check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403);
    let size=0,parts=[];for await(const chunk of req){size+=chunk.length;check(size<=2000000,413,'Gündəlik çox böyükdür.');parts.push(chunk)}
    const a=JSON.parse(Buffer.concat(parts).toString());check(a&&typeof a==='object');
+   if(path==='/forgot'){
+    check(mailer,503,'Poçt xidməti hələ qoşulmayıb.');
+    const email=String(a.email||'').trim().toLowerCase();
+    check(validText(email,254));limit('forgot'+email,4);
+    limit('recovery'+(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1),25);
+    queue(email,'reset');return send({ok:true})
+   }
+   if(path==='/verify'||path==='/reset'){
+    check(typeof a.key==='string'&&/^[a-f0-9]{64}$/.test(a.key));
+    const key=digest(a.key),invalid='Keçid etibarsızdır və ya vaxtı bitib.';
+    if(path==='/verify'){
+     const rows=await query('UPDATE members SET verified=true,verify_key=NULL WHERE verify_key=$1 AND verify_until>now() RETURNING id',key);
+     check(rows.length,400,invalid);return send({ok:true})
+    }
+    check(validText(a.password,128)&&a.password.length>=12);
+    check(!busy,429,'Yenidən sına.');busy=true;
+    try{
+     const found=await query('SELECT id FROM members WHERE reset_key=$1 AND reset_until>now()',key);
+     check(found.length,400,invalid);
+     const salt=token(),hash=(await password(a.password,salt)).toString('hex');
+     const rows=await query('WITH changed AS (UPDATE members SET salt=$1,hash=$2,verified=true,verify_key=NULL,reset_key=NULL,invite=NULL WHERE reset_key=$3 AND reset_until>now() RETURNING id), revoked AS (DELETE FROM sessions WHERE member IN (SELECT id FROM changed)) SELECT id FROM changed',salt,hash,key);
+     check(rows.length,400,invalid);set('',0);return send({ok:true})
+    }finally{busy=false}
+   }
    if(path==='/register'||path==='/login'){
     const email=String(a.email||'').trim().toLowerCase();
     check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=254&&validText(a.password,128)&&a.password.length>=12);
@@ -67,7 +111,7 @@ async function create(db,origin){
      if(path==='/register'){
       check(!m,409,'Qeydiyyat alınmadı. Giriş etməyi sına.');
       check(validText(a.label,42)&&['patient','specialist'].includes(a.role));
-      id=uid();await query('INSERT INTO members (id,email,label,role,salt,hash) VALUES($1,$2,$3,$4,$5,$6)',id,email,a.label.trim(),a.role,salt,hash.toString('hex'))
+      id=uid();await query('INSERT INTO members (id,email,label,role,salt,hash) VALUES($1,$2,$3,$4,$5,$6)',id,email,a.label.trim(),a.role,salt,hash.toString('hex'));if(mailer)queue(email,'verify')
      }else check(m&&crypto.timingSafeEqual(hash,Buffer.from(m.hash,'hex')),401,'E-poçt və ya şifrə yanlışdır.');
      const key=token();await query('DELETE FROM sessions WHERE expires<=now() OR id=$1',sid);
      await query("INSERT INTO sessions VALUES($1,$2,now()+interval '12 hours')",digest(key),id);
@@ -77,6 +121,17 @@ async function create(db,origin){
    check(user,401,'Sessiya bitdi.');
    const {id,role}=user;
    check(path==='/init'||a.account===id,401);
+   if(path==='/resend'){
+    check(mailer,503,'Poçt xidməti hələ qoşulmayıb.');check(!user.verified);
+    limit('verify'+id,4);
+    try{await issue(user.email,'verify')}catch{check(false,503,'Məktub göndərilmədi. Bir dəqiqədən sonra yenidən sına.')}
+    return send({ok:true})
+   }
+   if(path==='/trial'){
+    check(role==='specialist'&&user.verified,403,'Əvvəlcə e-poçtunu təsdiqlə.');
+    const rows=await query("UPDATE members SET trial_until=now()+interval '14 days' WHERE id=$1 AND trial_until IS NULL RETURNING id",id);
+    check(rows.length,409,'Sınaq artıq istifadə edilib.');return send({ok:true})
+   }
    if(path==='/logoutAll'){
     await query('DELETE FROM sessions WHERE member=$1',id);set('',0);return send({ok:true})
    }
@@ -88,7 +143,7 @@ async function create(db,origin){
      const [m]=await query('SELECT salt,hash FROM members WHERE id=$1',id);
      check(m&&crypto.timingSafeEqual(await password(a.current,m.salt),Buffer.from(m.hash,'hex')),403,'Cari şifrə yanlışdır.');
      const salt=token(),hash=(await password(a.next,salt)).toString('hex');
-     const [updated]=await query('WITH changed AS (UPDATE members SET salt=$1,hash=$2 WHERE id=$3 AND hash=$4 AND EXISTS (SELECT 1 FROM sessions WHERE id=$5 AND member=$3 AND expires>now()) RETURNING id), revoked AS (DELETE FROM sessions WHERE member IN (SELECT id FROM changed)) SELECT id FROM changed',salt,hash,id,m.hash,sid);
+     const [updated]=await query('WITH changed AS (UPDATE members SET salt=$1,hash=$2,reset_key=NULL WHERE id=$3 AND hash=$4 AND EXISTS (SELECT 1 FROM sessions WHERE id=$5 AND member=$3 AND expires>now()) RETURNING id), revoked AS (DELETE FROM sessions WHERE member IN (SELECT id FROM changed)) SELECT id FROM changed',salt,hash,id,m.hash,sid);
      check(updated,401);set('',0);return send({ok:true})
     }finally{busy=false}
    }
@@ -112,6 +167,8 @@ async function create(db,origin){
      return send(rows[0])
     }
     if(path==='/invite'){
+     const [usage]=await query('SELECT count(*) AS total FROM links WHERE specialist=$1',id);
+     check(+usage.total<user.capacity,409,'Pasiyent limitinə çatmısan.');
      const code=crypto.randomBytes(6).toString('hex').toUpperCase();
      await query("UPDATE members SET invite=$1,until_at=now()+interval '15 minutes' WHERE id=$2",digest(code),id);return send({code})
     }
@@ -132,7 +189,7 @@ async function create(db,origin){
      check(m,400,'Kod yanlışdır və ya vaxtı bitib.');
      if(path==='/lookup')return send(m);
      check(a.specialist===m.id&&a.consent===true);
-     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND until_at>now() RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes) SELECT $3,$4,id,$5,$6 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true);
+     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND until_at>now() AND (SELECT count(*) FROM links WHERE specialist=$1)<CASE WHEN trial_until>now() THEN 30 ELSE 3 END RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes) SELECT $3,$4,id,$5,$6 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true);
      check(r.length,409);return send({ok:true})
     }
     if(path==='/privacy'){

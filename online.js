@@ -44,7 +44,32 @@
  let chosen=null,pending=null,latest='',dirty=false,seq=0;
  const drafts=new Map();
  const notice=(s,warn=false)=>{put('netStatus',s);$('netStatus').classList.toggle('warn',warn)};
+ function membership(){
+  const u=net.user;
+  put('mailStatus',u.email+' · '+(u.verified?'Təsdiqlənib':u.mailReady?'Təsdiq üçün e-poçtunu yoxla.':'Təsdiqlənməyib. Poçt xidməti qoşulmayıb.'));
+  $('sendVerify').hidden=u.verified||!u.mailReady;
+  $('tariffs').hidden=!pro;
+  if(!pro)return;
+  const trial=u.capacity===30;
+  put('planName',trial?'Pro sınağı · '+new Date(u.trial_until).toLocaleString('az-AZ')+' tarixinədək':'Free'+(u.trial_until?' · Sınaq bitib':''));
+  put('planUsage',net.patients.length+' / '+u.capacity+' pasiyent');
+  $('startTrial').hidden=!!u.trial_until;
+  $('startTrial').disabled=!u.verified;
+  if(!u.verified)put('startTrial','Sınaq üçün e-poçtu təsdiqlə')
+  else put('startTrial','14 günlük Pro sınağına başla')
+ }
+ $('sendVerify').onclick=async()=>{
+  $('sendVerify').disabled=true;
+  try{await netCall('resend');put('mailNotice','Poçtunu yoxla. Yeni keçid üçün ən azı bir dəqiqə gözlə.')}
+  catch(e){put('mailNotice',e.message)}finally{$('sendVerify').disabled=false}
+ };
+ $('startTrial').onclick=async()=>{
+  $('startTrial').disabled=true;
+  try{await netCall('trial');put('mailNotice','Pro sınağı başladı.');await refresh()}
+  catch(e){put('mailNotice',e.message)}finally{$('startTrial').disabled=false}
+ };
  function paint(){
+  membership();
   if(!pro){
    const l=net.link;rx.patient(l);
    put('linkedName',l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');

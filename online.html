@@ -71,7 +71,16 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 </style>
 <dialog id="accountDialog" aria-labelledby="securityTitle">
 <h2 id="securityTitle">Hesab təhlükəsizliyi</h2>
-<form id="passwordForm">
+<div id="membership">
+<p id="mailStatus"></p><button id="sendVerify">Təsdiq məktubunu yenidən göndər</button>
+<div id="tariffs" class="rxCard" hidden>
+<strong id="planName"></strong><p id="planUsage"></p>
+<p>Free · 3 pasiyent · pulsuz</p>
+<p>Pro · 30 pasiyent · 14 günlük sınaq</p>
+<p>Clinic · 100 pasiyent · hazırlanır</p>
+<small>Sınaq bitəndə Free planına qayıdacaqsan. Mövcud əlaqələr saxlanılır. Limitə çatdıqda yeni pasiyent əlavə edilmir. Kart tələb olunmur, ödəniş tutulmur.</small>
+<button id="startTrial" class="primary">14 günlük Pro sınağına başla</button>
+</div><p id="mailNotice" role="status"></p></div><form id="passwordForm">
 <label>Cari şifrə<input id="oldPass" type="password" required autocomplete="current-password" maxlength="128"></label>
 <label>Yeni şifrə · ən azı 12 simvol<input id="newPass" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>
 <label>Yeni şifrəni təkrarla<input id="againPass" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>

@@ -5,13 +5,41 @@
 <div id="extra" hidden><label>Görünən ad və ya ləqəb<input name="label" maxlength="42"></label><label>Hesab növü<select name="role"><option value="patient">Pasiyent</option><option value="specialist">Mütəxəssis</option></select></label></div>
 <label>E-poçt<input type="email" autocomplete="username" name="email" required maxlength="254"></label>
 <label>Şifrə<input name="password" type="password" autocomplete="current-password" placeholder="Ən azı 12 simvol" minlength="12" maxlength="128" required></label>
-<p id="err" role="alert"></p><button id="go">Daxil ol</button><button type="button" id="switcher">Yeni hesab yarat</button></form>
-<small>Sınaq versiyası · Baza müvəqqətidir. Real pasiyent məlumatı daxil etmə. E-poçt və peşə statusu təsdiqlənmir.</small></main>
+<label hidden>Şifrəni təkrarla<input id="repeat" type="password" required autocomplete="new-password"></label><p id="info" style="color:#00685e" role="status"></p><p id="err" role="alert"></p><button id="go">Daxil ol</button><button type="button" id="switcher">Yeni hesab yarat</button><button type="button" id="forgot">Şifrəni unutmuşam</button></form>
+<small>Sınaq versiyası · Baza müvəqqətidir. Real pasiyent məlumatı daxil etmə. Peşə statusu təsdiqlənmir.</small></main>
 <script>
 const form=document.getElementById('auth'),el=id=>document.getElementById(id);
-let register=false;
-el('switcher').onclick=()=>{register=!register;el('extra').hidden=!register;form.elements.label.required=register;form.elements.password.autocomplete=register?'new-password':'current-password';el('heading').textContent=register?'Qeydiyyat':'Hesaba giriş';el('go').textContent=register?'Hesab yarat':'Daxil ol';el('switcher').textContent=register?'Hesabım var':'Yeni hesab yarat';el('err').textContent=''};
-form.onsubmit=async e=>{e.preventDefault();el('go').disabled=true;
-try{const r=await fetch(register?'/register':'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const x=await r.json();if(!r.ok)throw Error(x.error);location.replace('/')}
-catch(e){el('err').textContent=e.message;el('go').disabled=false}};
+const fragment=new URLSearchParams(location.hash.slice(1));
+let mode=fragment.has('reset')?'reset':fragment.has('verify')?'verify':'login';
+if(location.hash)history.replaceState(null,'',location.pathname);
+const titles={register:'Qeydiyyat',login:'Hesaba giriş',forgot:'Şifrəni unutmuşam',reset:'Yeni şifrə',verify:'E-poçtun təsdiqi'};
+function show(view){
+ mode=view;form.reset();
+ const reg=view==='register',pass=form.elements.password;
+ el('heading').textContent=titles[view];el('extra').hidden=!reg;form.elements.label.required=reg;
+ for(const input of [form.elements.email,pass,el('repeat')]){
+  const visible=input===pass?['login','register','reset'].includes(view):input===el('repeat')?view==='reset':['login','register','forgot'].includes(view);
+  input.disabled=input.parentElement.hidden=!visible
+ }
+ pass.autocomplete=view==='login'?'current-password':'new-password';
+ el('go').textContent=({login:'Daxil ol',register:'Hesab yarat',forgot:'Bərpa keçidi göndər',reset:'Şifrəni yenilə',verify:'E-poçtu təsdiqlə'})[view];
+ el('switcher').textContent=view==='login'?'Yeni hesab yarat':'Girişə qayıt';el('forgot').hidden=view!=='login';el('err').textContent='';el('info').textContent=''
+}
+show(mode);
+el('switcher').onclick=()=>show(mode==='login'?'register':'login');
+el('forgot').onclick=()=>show('forgot');
+form.onsubmit=async e=>{
+ e.preventDefault();el('go').disabled=true;el('err').textContent=el('info').textContent='';
+ const action=mode;
+ try{
+  const data=Object.fromEntries(new FormData(form));
+  if(action==='reset'&&data.password!==el('repeat').value)throw Error('Şifrələr uyğun gəlmir.');
+  if(fragment.has(action))data.key=fragment.get(action);
+  const r=await fetch('/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const x=await r.json();if(!r.ok)throw Error(x.error);
+  if(action==='forgot'){el('info').textContent='Bu ünvanla hesab varsa, bərpa keçidi göndəriləcək. Spam qovluğunu da yoxla.';return}
+  if(action==='reset'){show('login');el('info').textContent='Şifrə yeniləndi. Yeni şifrə ilə daxil ol.';return}
+  location.replace('/')
+ }catch(e){el('err').textContent=e.message}finally{el('go').disabled=false}
+};
 </script></html>

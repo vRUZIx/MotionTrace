@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),create=require('./server.cjs');
 const {PGlite}=require('@electric-sql/pglite');
 (async()=>{
- const db=new PGlite(),origin='http://localhost:9010',s=await create(db,origin);
+ const mail=new Map(),db=new PGlite(),origin='http://localhost:9010',s=await create(db,origin,async(to,kind,key)=>mail.set(kind+to,key));
  await new Promise(r=>s.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+s.address().port;
  function client(){
@@ -48,6 +48,35 @@ const {PGlite}=require('@electric-sql/pglite');
  await p('login',auth,401);await p('login',{...auth,password:next});await p('init');
  await second('login',{...auth,password:next});await second('init');
  await p('logoutAll');await second('init',{},401);await p('init',{},401);
+ const specialist=(await m('init')).user;
+ assert.equal(specialist.capacity,3);await m('trial',{},403);
+ const verify=mail.get('verify'+specialist.email);
+ assert.ok(verify);await m('verify',{key:verify});await m('verify',{key:verify},400);
+ const clients=[];
+ for(let i=0;i<4;i++){
+  const t=client();clients.push(t);await t('register',{...auth,email:'team'+i+'@example.test'});await t('init');
+  if(i===3){await m('invite',{},409);await m('trial');await m('trial',{},409);assert.equal((await m('state')).user.capacity,30)}
+  const invite=await m('invite');await t('link',{code:invite.code,specialist:specialist.id,consent:true});
+ }
+ await db.query("UPDATE members SET trial_until=now()-interval '1 second' WHERE id=$1",[specialist.id]);
+ const expired=await m('state');assert.equal(expired.user.capacity,3);assert.equal(expired.patients.length,4);
+ await m('invite',{},409);await m('trial',{},409);
+ await p('forgot',{email:auth.email});for(let i=0;i<100&&!mail.has('reset'+auth.email);i++)await new Promise(r=>setTimeout(r,10));
+ const key=mail.get('reset'+auth.email);assert.ok(key);
+ await p('login',{...auth,password:next});await p('init');
+ await second('reset',{key,password:'recovered-demo-234'});
+ await p('init',{},401);await second('reset',{key,password:'recovered-demo-234'},400);
+ await p('login',{...auth,password:'recovered-demo-234'});
+ const expiredEmail='team0@example.test';
+ await clients[0]('forgot',{email:expiredEmail});
+ for(let i=0;i<100&&!mail.has('reset'+expiredEmail);i++)await new Promise(r=>setTimeout(r,10));
+ await db.query("UPDATE members SET verify_until=now()-interval '1 minute',reset_until=now()-interval '1 minute' WHERE email=$1",[expiredEmail]);
+ for(const kind of ['verify','reset']){
+  const expiredKey=mail.get(kind+expiredEmail);assert.ok(expiredKey);
+  await clients[0](kind,{key:expiredKey,password:'expired-test-234'},400)
+ }
+ console.log('PASS: expired links rejected');
+ console.log('PASS: verification, recovery, limits, trial expiry and retention');
  console.log('PASS: password rotation and session revocation');
  console.log('PASS: accounts, sessions, consent, patient isolation, sync, revision conflict, feedback and revocation')
  }finally{s.close();await db.close()}
