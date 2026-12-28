@@ -1,4 +1,8 @@
 <style>
+#netSpace [hidden],#adminOpen[hidden]{display:none!important}
+#adminOpen{background:#cfff85;color:#123c38;border-radius:9px;padding:8px 10px;font-weight:700}
+#verifyPro{margin-top:16px;max-width:720px}#verifyPro label{display:block;margin-bottom:14px}#verifyPro input{display:block;width:100%}
+
 header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 .netRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}.netRow>*{max-width:100%;min-width:0}
 #syncBar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#47605d;font-size:13px;padding:10px 0}
@@ -17,16 +21,24 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 #netStatus{color:#00685e}#netStatus.warn{color:#a43614}#netLink p{margin:7px 0}
 @media(max-width:860px){.netGrid{grid-template-columns:1fr}body:has(#netSpace:not([hidden])){padding-bottom:15px}}
 </style>
-<div id="accountHead"><span id="netName"></span> <button id="securityOpen">Hesab</button> <button id="exitNet">Çıxış</button></div>
-<div id="syncBar"><span>Sınaq · Real pasiyent məlumatı daxil etmə. Peşə statusu təsdiqlənmir.</span><span role="status" id="netStatus">Bağlanır…</span></div>
+<div id="accountHead"><a id="adminOpen" href="/admin" hidden>Admin paneli</a> <span id="netName"></span> <button id="securityOpen">Hesab</button> <button id="exitNet">Çıxış</button></div>
+<div id="syncBar"><span>Sınaq · Real pasiyent məlumatı daxil etmə. Mütəxəssis müraciətlərini admin yoxlayır.</span><span role="status" id="netStatus">Bağlanır…</span></div>
 <section id="netLink" hidden><h2>Mütəxəssislə əlaqə</h2>
 <p id="linkedName"></p><div class="netRow" id="lookupRow"><input id="inviteCode" aria-label="Dəvət kodu" placeholder="Dəvət kodu" maxlength="12"><button id="lookup">Kodu yoxla</button></div>
 <div id="consent" hidden><p>Əlaqə aktiv olduqda bütün əvvəlki və yeni seansların tarixi, hərəkət adı, tərəfi, müddəti və təkrar sayı paylaşılır. Cari proqrama bağlı setlər tamamlanma hesabına daxil edilir. Video göndərilmir.</p>
 <div class="netRow"><label><input type="checkbox" id="painOpt">Ağrı balı</label><label><input type="checkbox" id="spanOpt">Hərəkət bucağı</label><label><input type="checkbox" id="noteOpt">Şəxsi qeydlər</label></div>
 <div class="netRow"><button class="primary" id="acceptNet">Paylaşımı təsdiqlə</button><button id="removeNet">Əlaqəni kəs</button></div></div>
 <div id="messages"></div></section>
-<div class="page" id="netSpace" hidden><div class="netTop"><small>MotionTrace · Reabilitasiya</small><h1>Mütəxəssis paneli</h1><div class="netRow"><button id="newCode">Dəvət kodu yarat</button><span id="codeOut"></span></div>Birdəfəlik kod 15 dəqiqə işləyir. Yeni kod əvvəlkini ləğv edir. Kodu yalnız pasiyentinə ver.</div>
-<div class="netGrid"><section><h2>Pasiyentlər</h2><div id="netList"></div></section><section><div id="netView"></div><div id="composeNet" hidden><label>Pasiyentə rəy<textarea id="netText" maxlength="1500" rows="4"></textarea></label><div class="netRow"><button class="primary" id="sendNet">Rəyi göndər</button><button id="disconnectNet">Əlaqəni kəs</button></div></div></section></div></div>
+<div class="page" id="netSpace" hidden><div class="netTop"><small>MotionTrace · Reabilitasiya</small><h1>Mütəxəssis paneli</h1><div id="inviteBox"><div class="netRow"><button id="newCode">Dəvət kodu yarat</button><span id="codeOut"></span></div>Birdəfəlik kod 15 dəqiqə işləyir. Yeni kod əvvəlkini ləğv edir. Kodu yalnız pasiyentinə ver.</div></div>
+<section id="verifyPro" hidden><h2>Mütəxəssis təsdiqi</h2>
+<p id="proStatus" role="status"></p>
+<form id="applyPro">
+<p>Admin müraciəti yoxladıqdan sonra pasiyentlərə dəvət göndərə bilərsən. Şəxsiyyət vəsiqəsi, şəxsi sənəd şəkli və pasiyent məlumatı daxil etmə.</p>
+<div class="pair"><label>Ad və soyad<input required name="name" minlength="2" maxlength="120"></label>
+<label>İxtisas<input required name="field" minlength="2" maxlength="120"></label></div>
+<label>İş yeri və ya müstəqil fəaliyyət<input required name="workplace" minlength="2" maxlength="120"></label>
+<label>İxtisası təsdiqləyən açıq reyestr və ya sənəd istinadı<input required name="reference" minlength="2" maxlength="120"></label>
+<button class="primary">Yoxlamaya göndər</button></form></section><div class="netGrid"><section><h2>Pasiyentlər</h2><div id="netList"></div></section><section><div id="netView"></div><div id="composeNet" hidden><label>Pasiyentə rəy<textarea id="netText" maxlength="1500" rows="4"></textarea></label><div class="netRow"><button class="primary" id="sendNet">Rəyi göndər</button><button id="disconnectNet">Əlaqəni kəs</button></div></div></section></div></div>
 
 <style>
 #rxDialog{border:0;border-radius:22px;width:min(640px,94vw);max-height:90dvh;padding:22px;color:#133f39;background:white;margin:auto;overflow:auto}
@@ -71,6 +83,7 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 </style>
 <dialog id="accountDialog" aria-labelledby="securityTitle">
 <h2 id="securityTitle">Hesab təhlükəsizliyi</h2>
+<p>Hesab ID-si · <code id="memberId" style="overflow-wrap:anywhere"></code></p>
 <div id="membership">
 <p id="mailStatus"></p><button id="sendVerify">Təsdiq məktubunu yenidən göndər</button>
 <div id="tariffs" class="rxCard" hidden>

@@ -50,15 +50,33 @@
   try{await netCall('trial');put('mailNotice','Pro sınağı başladı.');await refresh()}
   catch(e){put('mailNotice',e.message)}finally{$('startTrial').disabled=false}
  };
+ $('applyPro').onsubmit=async e=>{
+  e.preventDefault();
+  const button=e.target.querySelector('button');button.disabled=true;
+  try{await netCall('apply',Object.fromEntries(new FormData(e.target)));e.target.reset();await refresh()}
+  catch(err){put('proStatus',err.message)}finally{button.disabled=false}
+ };
  function paint(){
   membership();
+  put('memberId',net.user.id);
+  $('adminOpen').hidden=!net.user.admin;
+  if(pro){
+   const state=net.user.review_state,approved=state==='approved';
+   $('inviteBox').hidden=!approved;
+   document.querySelector('#netSpace .netGrid').hidden=!approved;
+   $('verifyPro').hidden=approved;
+   $('applyPro').hidden=state==='pending';
+   put('proStatus',state==='pending'?'Müraciətin yoxlanılır. Qərar burada görünəcək.':state==='rejected'?'Təsdiq verilmədi. '+net.user.review_note+' Məlumatları yeniləyib müraciəti təkrar göndərə bilərsən.':'Pasiyent panelinə giriş üçün müraciəti doldur.');
+   if(!approved)return
+  }
   if(!pro){
    const l=net.link;rx.patient(l);
-   put('linkedName',l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');
+   put('linkedName',l?.inactive?'Əlaqə dayandırılıb. İstəsən, əlaqəni kəsə bilərsən.':l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');
    $('lookupRow').hidden=!!l;$('consent').hidden=!l&&!pending;
    $('removeNet').hidden=!l;put('acceptNet',l?'İcazələri saxla':'Paylaşımı təsdiqlə');
    if(!dirty){$('painOpt').checked=!!l?.pain;$('spanOpt').checked=!!l?.span;$('noteOpt').checked=!!l?.notes}
    const box=$('messages');box.replaceChildren();
+   if(l?.inactive)return;
    if(l)make('h3','Mütəxəssisin rəyləri',box);
    if(l&&!net.replies.length)make('p','Hələ rəy yoxdur.',box);
    for(const r of net.replies){const a=make('article','',box);make('small',new Date(r.sent).toLocaleString('az-AZ'),a);make('div',r.body,a)}

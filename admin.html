@@ -1,0 +1,81 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MotionTrace · İdarəetmə</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f6f5;color:#163d3c;margin:0;font:15px/1.5 system-ui}main{max-width:1160px;margin:auto;padding:22px}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{background:#10393c;color:white;border-radius:22px;padding:26px}header span{color:#cbf686;letter-spacing:.08em;font-weight:700}h1,h2,p{margin:5px 0}h1{font-size:clamp(23px,4vw,34px)}h2{font-size:19px}a{color:white}button,input,select,textarea{font:inherit;padding:10px 13px;max-width:100%;border-radius:10px;border:1px solid #c5dad6;color:inherit;background:white}button{cursor:pointer;font-weight:600}button:hover{border-color:#038675}button:disabled{opacity:.5;cursor:default}button.good{background:#006e61;color:white}button.bad,#error,#warning{color:#ad3b2c}#counts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:18px 0}#counts button{text-align:left;font-size:13px}#counts strong{display:block;font-size:26px}#counts .chosen{background:#d5f3e7;border-color:#00997d}section,dialog{background:white;padding:20px;border:1px solid #d9e5e2;border-radius:18px;margin-bottom:15px}article{border-top:1px solid #d9e5e2;padding:16px 0;overflow-wrap:anywhere}article:last-child{padding-bottom:0}small{color:#506865;font-size:13px}mark{background:#eef5f4;color:#325c58;border-radius:6px;padding:4px 9px}.pending{background:#fff0cb;color:#805122}.approved{background:#d5f3e7;color:#006e61}.suspended,.rejected{background:#ffeeec;color:#963326}nav{margin:14px 0}#search{flex:1;min-width:150px}details{background:#f3f8f7;padding:10px 13px;margin:10px 0;border-radius:10px}summary{cursor:pointer;font-weight:600}dialog{color:inherit;width:min(460px,94vw);margin:auto;overflow-wrap:anywhere}dialog::backdrop{background:#082d36aa}dialog input,textarea{display:block;width:100%;margin:6px 0 14px}label{display:block;margin-top:12px}#msg{color:#007266}#pager{margin-top:14px}button:focus-visible{outline:3px solid #338c9d}
+@media(max-width:780px){main{padding:12px}#counts{grid-template-columns:repeat(3,1fr)}#counts button{padding:9px 6px;font-size:12px}section{padding:14px}nav input{width:100%}}
+@media(max-width:430px){#counts{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main><header><div><span>MotionTrace / Admin</span><h1>İdarəetmə paneli</h1></div><div class="line"><a href="/">Hesabıma qayıt</a><button style="color:#134340" id="exit">Çıxış</button></div></header>
+<div id="counts"></div><section><div class="line"><h2>Hesablar və müraciətlər</h2><button id="reload">Yenilə</button></div>
+<nav><input id="search" type="search" maxlength="120" placeholder="Ad və ya e-poçt axtar" aria-label="Hesab axtar"><select id="filter" aria-label="Status"></select></nav>
+<p role="alert" id="error"></p><p role="status" id="msg"></p><div id="people"></div>
+<div class="line" id="pager"><button id="prev">← Əvvəlki</button><small id="page"></small><button id="next">Növbəti →</button></div></section>
+<section><h2>Son qərarlar</h2><div id="events"></div></section></main>
+<dialog id="decision"><form id="act"><h2 id="title"></h2><p id="who"></p><small id="hint"></small><label>Qərarın səbəbi<textarea id="reason" maxlength="250" minlength="3" required></textarea></label><label>Admin şifrən<input id="password" type="password" autocomplete="current-password" required maxlength="128"></label><p id="warning" role="alert"></p><div class="line"><button type="button" id="cancel">Geri</button><button id="submit" class="good">Təsdiqlə</button></div></form></dialog>
+<script>
+const account='__OWNER_ID__',$=id=>document.getElementById(id);
+const states={all:'Bütün hesablar',patient:'Pasiyentlər',specialist:'Mütəxəssislər',pending:'Gözləyənlər',approved:'Təsdiqlənmiş',rejected:'Rədd edilmiş',suspended:'Dayandırılmış'};
+const actions={approve:'Təsdiqlə',reject:'Rədd et',revoke:'Təsdiqi geri götür',suspend:'Hesabı dayandır',restore:'Hesabı bərpa et'};
+function tag(parent,type,text='',cls=''){const el=document.createElement(type);el.textContent=text;el.className=cls;parent.append(el);return el}
+async function call(data,path='/admin/api'){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,account})});
+ if(r.status===401){location.replace('/');throw Error('Sessiya bitdi.')}
+ const result=await r.json();if(!r.ok)throw Error(result.error);return result
+}
+let offset=0,seq=0,timer,target;
+for(const [id,title] of Object.entries(states))$('filter').add(new Option(title,id));
+$('filter').value='pending';
+function decide(m,action){
+ target={target:m.id,version:m.admin_version,action};
+ $('title').textContent=actions[action];$('who').textContent=m.label+' · '+m.email;
+ $('hint').textContent=['reject','approve','revoke'].includes(action)?'Səbəb mütəxəssisə görünəcək. İxtisası və sənəd istinadını müstəqil yoxla. Məxfi məlumat yazma.':'Dayandırıldıqda bütün sessiyalar bağlanır. Əlaqələr və qeydlər saxlanılır.';
+ $('warning').textContent='';$('decision').showModal()
+}
+$('decision').onclose=()=>$('act').reset();
+$('cancel').onclick=()=>$('decision').close();
+$('act').onsubmit=async e=>{
+ e.preventDefault();$('submit').disabled=true;
+ try{await call({...target,reason:$('reason').value,password:$('password').value});$('decision').close();$('msg').textContent='Qərar saxlanıldı.';await refresh()}
+ catch(e){$('warning').textContent=e.message}
+ finally{$('password').value='';$('submit').disabled=false}
+};
+async function refresh(){
+ const token=++seq;
+ try{
+  const filter=$('filter').value,data=await call({action:'list',filter,offset,search:$('search').value});
+  if(token!==seq)return;
+  for(const id of ['counts','people','events','error'])$(id).replaceChildren();
+  for(const [key,name] of Object.entries({total:'Bütün hesablar',patients:'Pasiyentlər',pending:'Gözləyənlər',approved:'Təsdiqlənmiş',suspended:'Dayandırılmış',connections:'Əlaqələr'})){
+   const val=({total:'all',patients:'patient'})[key]||key;
+   const b=tag($('counts'),'button',name,val===filter?'chosen':'');tag(b,'strong',data.counts[key]);
+   if(key==='connections')b.disabled=true;
+   else b.onclick=()=>{$('filter').value=val;$('search').value='';reset()}
+  }
+  if(!data.members.length)tag($('people'),'p','Uyğun hesab yoxdur.');
+  for(const m of data.members){
+   const box=tag($('people'),'article'),line=tag(box,'div','','line');
+   tag(line,'b',m.label+' · '+m.id.slice(0,6));const st=m.suspended?'suspended':m.role==='patient'?'patient':m.review_state;
+   tag(line,'mark',({patient:'Pasiyent',draft:'Müraciət edilməyib',pending:'Yoxlama gözləyir',approved:'Təsdiqlənib',rejected:'Rədd edilib',suspended:'Dayandırılıb'})[st],st);
+   tag(box,'small',m.email+' · '+(m.verified?'E-poçt təsdiqlənib':'E-poçt təsdiqlənməyib'));
+   if(m.application){
+    const d=tag(box,'details');d.open=st==='pending';tag(d,'summary','Peşə məlumatları · '+new Date(m.applied_at).toLocaleDateString('az-AZ'));
+    for(const [k,title] of Object.entries({name:'Ad və soyad',field:'İxtisas',workplace:'İş yeri',reference:'Sənəd istinadı'}))tag(d,'p',title+' · '+m.application[k]);
+    if(m.review_note)tag(d,'small',m.review_note)
+   }
+   if(account===m.id){tag(box,'p','Sənin admin hesabın');continue}
+   const buttons=tag(box,'div','','line');buttons.style.marginTop='10px';
+   const options=m.suspended?['restore']:st==='pending'?['approve','reject','suspend']:st==='approved'?['revoke','suspend']:['suspend'];
+   for(const a of options)tag(buttons,'button',actions[a],['approve','restore'].includes(a)?'good':'bad').onclick=()=>decide(m,a)
+  }
+  $('prev').disabled=!offset;$('next').disabled=!data.more;$('page').textContent='Səhifə '+(offset/20+1);
+  if(!data.events.length)tag($('events'),'p','Hələ qərar yoxdur.');
+  for(const e of data.events){
+   const row=tag($('events'),'article');tag(row,'b',actions[e.decision]+' · '+e.label+' · '+e.id.slice(0,6));tag(row,'p',e.reason);tag(row,'small',new Date(e.created_at).toLocaleString('az-AZ'))
+  }
+ }catch(e){$('error').textContent=e.message}
+}
+function reset(){offset=0;$('msg').textContent='';refresh()}
+$('filter').onchange=reset;$('search').oninput=()=>{clearTimeout(timer);timer=setTimeout(reset,300)};
+$('reload').onclick=refresh;$('prev').onclick=()=>{offset-=20;refresh()};$('next').onclick=()=>{offset+=20;refresh()};
+$('exit').onclick=async()=>{await call({},'/logout');location.replace('/')};
+refresh();
+</script></html>

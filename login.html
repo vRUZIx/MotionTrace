@@ -6,7 +6,7 @@
 <label>E-poçt<input type="email" autocomplete="username" name="email" required maxlength="254"></label>
 <label>Şifrə<input name="password" type="password" autocomplete="current-password" placeholder="Ən azı 12 simvol" minlength="12" maxlength="128" required></label>
 <label hidden>Şifrəni təkrarla<input id="repeat" type="password" required autocomplete="new-password"></label><p id="info" style="color:#00685e" role="status"></p><p id="err" role="alert"></p><button id="go">Daxil ol</button><button type="button" id="switcher">Yeni hesab yarat</button><button type="button" id="forgot">Şifrəni unutmuşam</button></form>
-<small>Sınaq versiyası · Baza müvəqqətidir. Real pasiyent məlumatı daxil etmə. Peşə statusu təsdiqlənmir.</small></main>
+<small>Sınaq versiyası · Baza müvəqqətidir. Real pasiyent məlumatı daxil etmə. Mütəxəssis hesabı üçün admin təsdiqi tələb olunur.</small></main>
 <script>
 const form=document.getElementById('auth'),el=id=>document.getElementById(id);
 const fragment=new URLSearchParams(location.hash.slice(1));

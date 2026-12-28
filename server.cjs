@@ -22,6 +22,7 @@ function validateProgram(p){
  });
  return {title:p.title.trim(),start:p.start,end:p.end,days:[...new Set(p.days)],items}
 }
+const admin=require('./admin.cjs');
 const schema=[
  "CREATE TABLE IF NOT EXISTS members(id uuid PRIMARY KEY,email text UNIQUE NOT NULL,label text NOT NULL,role text NOT NULL,salt text NOT NULL,hash text NOT NULL, diary jsonb NOT NULL DEFAULT '{\"version\":1,\"records\":[],\"plans\":[]}',rev int DEFAULT 0, invite text UNIQUE,until_at timestamptz)",
  'ALTER TABLE members ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS verify_key text, ADD COLUMN IF NOT EXISTS verify_until timestamptz, ADD COLUMN IF NOT EXISTS reset_key text, ADD COLUMN IF NOT EXISTS reset_until timestamptz, ADD COLUMN IF NOT EXISTS trial_until timestamptz',
@@ -62,7 +63,13 @@ function queue(email,kind){
 }
 
  const query=async(sql,...args)=>(await db.query(sql,args)).rows;
- for(const s of schema)await query(s);
+ for(const s of [...schema,...admin.schema])await query(s);
+
+ if(process.env.ADMIN_EMAIL&&!process.env.ADMIN_MEMBER_ID){
+  const [owner]=await query('SELECT id,verified,suspended FROM members WHERE email=$1',process.env.ADMIN_EMAIL.trim().toLowerCase());
+  if(owner)process.env.ADMIN_MEMBER_ID=owner.id;
+  console.log('Admin account:',!owner?'missing':owner.suspended?'disabled':owner.verified?'verified':'verification required')
+ }
  const online=file('cloud.html').replace('Gündəlik yalnız bu brauzerdə saxlanır. Video saxlanmır. Məlumatlar şifrələnməyib. Sayt məlumatlarını silsən, gündəlik itə bilər. Cihaz dəyişəndə həmin nüsxəni bərpa et.','Hesab gündəliyi serverdə saxlanır. Video cihazda qalır. Test bazası müvəqqətidir.');
  check(online.includes('id="netLink"')&&!online.includes('const role=$(\'careRole\')'));
  const login=file('login.html'),secure=origin.startsWith('https:'),cookie=secure?'__Host-mt':'mt';
@@ -80,8 +87,15 @@ function queue(email,kind){
    const path=req.url.split('?')[0];
    if(path==='/health'){await query('SELECT 1');return send({ok:true})}
    const sid=digest((req.headers.cookie||'').split('; ').find(c=>c.startsWith(cookie+'='))?.split('=')[1]||'');
-   const [user]=await query('SELECT m.id,m.label,m.role,m.rev,m.email,m.verified,m.trial_until,CASE WHEN m.trial_until>now() THEN 30 ELSE 3 END AS capacity FROM members m JOIN sessions s ON s.member=m.id WHERE s.id=$1 AND s.expires>now()',sid);
-   if(user)user.mailReady=mailEnabled(user.email);
+   const [user]=await query('SELECT m.id,m.label,m.role,m.rev,m.email,m.verified,m.review_state,m.review_note,m.trial_until,CASE WHEN m.trial_until>now() THEN 30 ELSE 3 END AS capacity FROM members m JOIN sessions s ON s.member=m.id WHERE s.id=$1 AND s.expires>now() AND NOT m.suspended',sid);
+   if(user){
+    user.mailReady=mailEnabled(user.email);
+    user.admin=user.verified&&user.id===process.env.ADMIN_MEMBER_ID
+   }
+   if(req.method==='GET'&&path==='/admin'){
+    if(!user)return send(login,200,true);
+    check(user.admin,403,'Admin girişi tələb olunur.');return send(file('admin.html').replace('__OWNER_ID__',user.id),200,true)
+   }
    if(req.method==='GET'&&path==='/')return send(user?online:login,200,true);
    if(req.method==='GET'&&path==='/access')return send(login,200,true);
    check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403);
@@ -118,7 +132,7 @@ function queue(email,kind){
     limit('email'+email,15);limit('auth'+(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1),60);
     check(!busy,429,'Giriş xidməti məşğuldur. Yenidən sına.');busy=true;
     try{
-     const [m]=await query('SELECT id,salt,hash FROM members WHERE email=$1',email);
+     const [m]=await query('SELECT id,salt,hash,suspended FROM members WHERE email=$1',email);
      const salt=m?.salt||token(),hash=await password(a.password,salt);
      let id=m?.id;
      if(path==='/register'){
@@ -126,6 +140,7 @@ function queue(email,kind){
       check(validText(a.label,42)&&['patient','specialist'].includes(a.role));
       id=uid();await query('INSERT INTO members (id,email,label,role,salt,hash) VALUES($1,$2,$3,$4,$5,$6)',id,email,a.label.trim(),a.role,salt,hash.toString('hex'));if(mailer)queue(email,'verify')
      }else check(m&&crypto.timingSafeEqual(hash,Buffer.from(m.hash,'hex')),401,'E-poçt və ya şifrə yanlışdır.');
+     check(!m?.suspended,403,'Hesab dayandırılıb.');
      const key=token();await query('DELETE FROM sessions WHERE expires<=now() OR id=$1',sid);
      await query("INSERT INTO sessions VALUES($1,$2,now()+interval '12 hours')",digest(key),id);
      set(key,43200);return send({ok:true})
@@ -134,6 +149,22 @@ function queue(email,kind){
    check(user,401,'Sessiya bitdi.');
    const {id,role}=user;
    check(path==='/init'||a.account===id,401);
+   if(path==='/apply'){
+    limit('apply'+id,5);return send(await admin.apply(query,user,a,check))
+   }
+   if(path==='/admin/api'){
+    check(user.admin,403);limit('admin'+id,180);
+    if(a.action!=='list'){
+     limit('admin-pass'+id,15);
+     check(validText(a.password,128)&&!busy,403,'Şifrəni yoxla və yenidən sına.');
+     busy=true;
+     try{
+      const [owner]=await query('SELECT salt,hash FROM members WHERE id=$1',id);
+      check(crypto.timingSafeEqual(await password(a.password,owner.salt),Buffer.from(owner.hash,'hex')),403,'Şifrə yanlışdır.');
+     }finally{busy=false}
+    }
+    return send(await admin.manage(query,user,a,check))
+   }
    if(path==='/resend'){
     check(user.mailReady,503,'Poçt xidməti hələ qoşulmayıb.');check(!user.verified);
     limit('verify'+id,4);
@@ -163,20 +194,25 @@ function queue(email,kind){
    if(path==='/logout'){await query('DELETE FROM sessions WHERE id=$1',sid);set('',0);return send({ok:true})}
    if(path==='/init'||path==='/state'){
     if(role==='patient'){
-     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.span,l.notes,m.label FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
+     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.span,l.notes,m.label,m.review_state,m.suspended FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
      const replies=await query('SELECT r.body,r.sent FROM replies r JOIN links l ON l.id=r.link WHERE l.patient=$1 ORDER BY r.sent DESC LIMIT 40',id);
      const [data]=path==='/init'?await query('SELECT diary,rev FROM members WHERE id=$1',id):[];
+     if(link&&(link.suspended||link.review_state!=='approved')){
+      link.program=null;link.inactive=true;return send({user,link,replies:[],...data})
+     }
      return send({user,link,replies,...data})
     }
-    const rows=await query('SELECT l.id,l.program,l.program_rev,m.label,m.diary,l.pain,l.span,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 ORDER BY m.label,l.id',id);
+    if(user.review_state!=='approved')return send({user,patients:[]});
+    const rows=await query('SELECT l.id,l.program,l.program_rev,m.label,m.diary,l.pain,l.span,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 AND NOT m.suspended ORDER BY m.label,l.id',id);
     return send({user,patients:rows.map(({diary,...l})=>({...l,rows:strip(diary,l)}))})
    }
    if(role==='specialist'){
+    check(user.review_state==='approved',403,'Mütəxəssis təsdiqi tələb olunur.');
     if(path==='/progress.pdf'){
      limit('pdf'+id,30);
      check([7,14,30].includes(a.days)&&typeof a.filter==='string'&&a.filter.length<=500);
      check(typeof a.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.day)&&Math.abs(Date.parse(a.day)-Date.now())<2*86400000);
-     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.span,m.label,m.diary FROM links l JOIN members m ON m.id=l.patient WHERE l.id=$1 AND l.specialist=$2',a.link,id);
+     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.span,m.label,m.diary FROM links l JOIN members m ON m.id=l.patient WHERE l.id=$1 AND l.specialist=$2 AND NOT m.suspended',a.link,id);
      check(link,403,'Pasiyentlə aktiv əlaqə yoxdur.');
      const {diary,...patient}=link;
      patient.rows=strip(diary,link);
@@ -189,7 +225,7 @@ function queue(email,kind){
     if(path==='/program'){
      const program=validateProgram(a.program);
      check(Number.isInteger(a.rev)&&a.rev>=0);
-     const rows=await query('UPDATE links SET program=$1,program_rev=program_rev+1 WHERE id=$2 AND specialist=$3 AND program_rev=$4 RETURNING program_rev',program?JSON.stringify(program):null,a.link,id,a.rev);
+     const rows=await query('UPDATE links SET program=$1,program_rev=program_rev+1 WHERE id=$2 AND specialist=$3 AND program_rev=$4 AND EXISTS(SELECT 1 FROM members WHERE id=links.patient AND NOT suspended) RETURNING program_rev',program?JSON.stringify(program):null,a.link,id,a.rev);
      check(rows.length,409,'Əlaqə və ya proqram dəyişib. Proqramı yenidən aç.');
      return send(rows[0])
     }
@@ -201,7 +237,7 @@ function queue(email,kind){
     }
     if(path==='/reply'){
      check(validText(a.body,1500));limit('reply'+id,120);
-     const r=await query('INSERT INTO replies(id,link,body) SELECT $1,id,$2 FROM links WHERE specialist=$3 AND id=$4 RETURNING id',uid(),a.body.trim(),id,a.link);
+     const r=await query('INSERT INTO replies(id,link,body) SELECT $1,id,$2 FROM links WHERE specialist=$3 AND id=$4 AND EXISTS(SELECT 1 FROM members WHERE id=links.patient AND NOT suspended) RETURNING id',uid(),a.body.trim(),id,a.link);
      check(r.length,403);return send({ok:true})
     }
    }else{
@@ -211,7 +247,7 @@ function queue(email,kind){
      let guard='';
      if(a.assignment){
       const {link,revision}=a.assignment;
-      guard=' AND EXISTS (SELECT 1 FROM links WHERE patient=$2 AND id=$4 AND program_rev=$5 AND program IS NOT NULL)';
+      guard=' AND EXISTS (SELECT 1 FROM links WHERE patient=$2 AND id=$4 AND program_rev=$5 AND program IS NOT NULL AND EXISTS(SELECT 1 FROM members owner WHERE owner.id=links.specialist AND owner.review_state=\'approved\' AND NOT owner.suspended))';
       params.push(link,revision)
      }
      const [result]=await query('UPDATE members SET diary=$1,rev=rev+1 WHERE id=$2 AND rev=$3'+guard+' RETURNING rev',...params);
@@ -219,11 +255,11 @@ function queue(email,kind){
     }
     if(path==='/lookup'||path==='/link'){
      limit('link'+id,30);const hash=digest(String(a.code).trim().toUpperCase());
-     const [m]=await query("SELECT label,id FROM members WHERE invite=$1 AND until_at>now() AND role='specialist'",hash);
+     const [m]=await query("SELECT label,id FROM members WHERE invite=$1 AND until_at>now() AND role='specialist' AND review_state='approved' AND NOT suspended",hash);
      check(m,400,'Kod yanlışdır və ya vaxtı bitib.');
      if(path==='/lookup')return send(m);
      check(a.specialist===m.id&&a.consent===true);
-     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND until_at>now() AND (SELECT count(*) FROM links WHERE specialist=$1)<CASE WHEN trial_until>now() THEN 30 ELSE 3 END RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes,span) SELECT $3,$4,id,$5,$6,$7 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true,a.span===true);
+     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND NOT suspended AND review_state=\'approved\' AND until_at>now() AND (SELECT count(*) FROM links WHERE specialist=$1)<CASE WHEN trial_until>now() THEN 30 ELSE 3 END RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes,span) SELECT $3,$4,id,$5,$6,$7 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true,a.span===true);
      check(r.length,409);return send({ok:true})
     }
     if(path==='/privacy'){
