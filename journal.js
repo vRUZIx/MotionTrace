@@ -5,7 +5,7 @@ function validate(data){
  const num=(v,max)=>v===null||Number.isFinite(v)&&v>=0&&v<=max;
  if(data.version!==1||!Array.isArray(data.plans)||!Array.isArray(data.records)||
  !data.plans.every(p=>dayOK(p.from)&&(p.minutes==null||Number.isInteger(p.minutes)&&p.minutes>0&&p.minutes<=1440)&&Array.isArray(p.week)&&p.week.every(i=>Number.isInteger(i)&&i>=0&&i<7))||
- !data.records.every(r=>validForm(r.form,r.region,r.source)&&dayOK(r.day)&&typeof r.exercise==='string'&&r.exercise.trim()&&r.exercise.length<=65&&typeof r.note==='string'&&r.note.length<=400&&Object.hasOwn(names,r.region)&&(profiles[r.form?.type]?.both?r.limb==='both':sides.includes(r.limb))&&num(r.reps,10000)&&num(r.minutes,1440)&&num(r.pain,10)&&num(r.span,180)&&num(r.tempo,1e6)&&num(r.swing,1e6)&&num(r.coverage,100)&&['camera','video','manual'].includes(r.source)))throw Error();
+ !data.records.every(r=>validForm(r.form,r.region,r.source)&&dayOK(r.day)&&typeof r.exercise==='string'&&r.exercise.trim()&&r.exercise.length<=65&&typeof r.note==='string'&&r.note.length<=400&&Object.hasOwn(names,r.region)&&((profiles[r.form?.type]?.both||r.source==='manual'&&r.assignment&&r.limb==='both')?r.limb==='both':sides.includes(r.limb))&&num(r.reps,10000)&&num(r.minutes,1440)&&num(r.pain,10)&&num(r.span,180)&&num(r.tempo,1e6)&&num(r.swing,1e6)&&num(r.coverage,100)&&['camera','video','manual'].includes(r.source)))throw Error();
  return data
 }
 let db={version:1,plans:[],records:[]},raw=null,attached=null;
@@ -81,6 +81,19 @@ function historyView(){
  for(const r of all.reverse()){
  const box=make('article','',$('timeline'));make('small',r.day+' · '+({camera:'kamera',video:'video',manual:'əl ilə'})[r.source],box);make('h2',title(r),box);make('p',detailsFor(r),box);if(r.note)make('p',r.note,box);
  if(r.form){const details=make('details','',box);make('summary',formText(r.form),details);const log=make('div','',details);log.className='formReview';review(log,r.form)}
+ if(typeof net!=='undefined'&&r.assignment){
+  const label=make('label','Seansın ağrı balı',box),pain=make('select','',label);
+  pain.add(new Option('Qeyd edilməyib',''));
+  for(let n=0;n<=10;n++)pain.add(new Option(n+' / 10',n));
+  pain.value=r.pain??'';
+  pain.onchange=async()=>{
+   pain.disabled=true;
+   const value=pain.value===''?null:+pain.value;
+   if(!await save({...db,records:db.records.map(x=>x===r?{...x,pain:value}:x)},'Ağrı balı yeniləndi.')){
+    pain.value=r.pain??'';pain.disabled=false
+   }
+  }
+ }
  make('button','Sil',box).onclick=()=>{if(confirm('Bu seans silinsin?'))save({...db,records:db.records.filter(x=>x!==r)},'Seans silindi.')}
  }
 }

@@ -43,7 +43,7 @@ function programUI(pro,refresh){
   target={link:p.id,rev:p.program_rev};
   const v=p.program;
   put('rxHeading',p.label+' · '+p.id.slice(0,6));
-  put('rxError','');put('rxSubmit',v?'Proqramı yenilə':'Proqramı göndər');
+  put('rxError',v?'Yeniləmə yeni versiya yaradacaq. Əvvəlki setlər gündəlikdə qalacaq. Yeni hesablamanın başlanğıc tarixini yoxla.':'');put('rxSubmit',v?'Proqramı yenilə':'Proqramı göndər');
   $('rxTitle').value=v?.title||'';$('rxStart').value=v?.start||today();$('rxEnd').value=v?.end||'';
   week.forEach(el=>el.checked=!!v?.days.includes(+el.value));
   items.replaceChildren();(v?.items||[null]).forEach(add);
@@ -65,6 +65,34 @@ function programUI(pro,refresh){
   catch(err){if(current===target)put('rxError',err.message)}
   finally{$('rxSubmit').disabled=false}
  };
+ function manualSet(box,x,index){
+  const l=net.link,day=today(),v=l.program;
+  if(day<v.start||day>v.end||!v.days.includes(local(day).getDay()))return;
+  const assignment={link:l.id,revision:l.program_rev,index};
+  const count=db.records.filter(r=>r.day===day&&r.assignment?.link===l.id&&r.assignment.revision===l.program_rev&&r.assignment.index===index).length;
+  make('p','Bu gün · '+count+' / '+x.sets+' set tamamlanıb',box);
+  if(count>=x.sets)return;
+  const wrap=make('details','',box);make('summary','Seti əl ilə qeyd et',wrap);
+  const region=make('select','',make('label','Oynaq',wrap));
+  region.add(new Option('Oynaq seç',''));
+  for(const [k,n] of Object.entries(names))region.add(new Option(n,k));
+  const pain=make('select','',make('label','Ağrı balı',wrap));
+  pain.add(new Option('Qeyd edilməyib',''));
+  for(let n=0;n<=10;n++)pain.add(new Option(n+' / 10',n));
+  const submit=make('button','Bir seti tamamladım',wrap);
+  const msg=make('p','',wrap);msg.setAttribute('role','status');
+  submit.onclick=async()=>{
+   if(!region.value){msg.textContent='Oynaq seç.';return}
+   if(day!==today()||netSaving)return;
+   const record={assignment,day,exercise:x.name,region:region.value,limb:x.side,source:'manual',note:'',
+    reps:x.unit==='reps'?x.amount:null,minutes:x.unit==='reps'?null:x.amount/(x.unit==='seconds'?60:1),
+    pain:pain.value===''?null:+pain.value,span:null,tempo:null,swing:null,coverage:null};
+   submit.disabled=true;
+   if(!await save({...db,records:[...db.records,record]},'Set saxlanıldı.',assignment)){
+    submit.disabled=false;msg.textContent='Saxlanmadı. Proqramı və bağlantını yoxla.'
+   }
+  }
+ }
  function show(v,box){
   const status=today()<v.start?'Planlaşdırılıb':today()>v.end?'Bitib':v.days.includes(new Date().getDay())?'Bu gün məşq var':'Bu gün istirahət günüdür';
   make('strong',status,box);make('h3',v.title,box);
@@ -74,7 +102,7 @@ function programUI(pro,refresh){
    make('strong',(i+1)+'. '+x.name+' · '+({left:'sol',right:'sağ',both:'hər iki tərəf'})[x.side],a);
    make('div',x.sets+' set × '+x.amount+' '+({seconds:'saniyə',minutes:'dəqiqə',reps:'təkrar'})[x.unit],a);
    if(x.note)make('p',x.note,a);
-   if(x.motion)guided.card(a,x,i,pro);
+   if(x.motion)guided.card(a,x,i,pro);else if(!pro)manualSet(a,x,i);
   })
  }
  return {

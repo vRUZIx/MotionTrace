@@ -27,13 +27,17 @@ const schema=[
  'ALTER TABLE members ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS verify_key text, ADD COLUMN IF NOT EXISTS verify_until timestamptz, ADD COLUMN IF NOT EXISTS reset_key text, ADD COLUMN IF NOT EXISTS reset_until timestamptz, ADD COLUMN IF NOT EXISTS trial_until timestamptz',
  'CREATE TABLE IF NOT EXISTS sessions(id text PRIMARY KEY,member uuid REFERENCES members ON DELETE CASCADE,expires timestamptz NOT NULL)',
  'CREATE TABLE IF NOT EXISTS links(id uuid PRIMARY KEY,patient uuid UNIQUE REFERENCES members, specialist uuid REFERENCES members, pain boolean NOT NULL, notes boolean NOT NULL)',
+ 'ALTER TABLE links ADD COLUMN IF NOT EXISTS span boolean NOT NULL DEFAULT false',
  'ALTER TABLE links ADD COLUMN IF NOT EXISTS program jsonb',
  'ALTER TABLE links ADD COLUMN IF NOT EXISTS program_rev integer NOT NULL DEFAULT 0',
  'CREATE TABLE IF NOT EXISTS replies(id uuid PRIMARY KEY,link uuid REFERENCES links ON DELETE CASCADE,body text NOT NULL,sent timestamptz DEFAULT now())'
 ];
 const check=(ok,status=400,msg='Məlumatları yoxla.')=>{if(!ok)throw Object.assign(Error(msg),{status})};
 const validText=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
-const strip=(d,l)=>d.records.map(r=>({day:r.day,exercise:r.exercise,limb:r.limb,reps:r.reps,minutes:r.minutes,...l.pain?{pain:r.pain}:{},...l.notes?{note:r.note}:{}}));
+const strip=(d,l)=>d.records.map(r=>({day:r.day,exercise:r.exercise,limb:r.limb,reps:r.reps,minutes:r.minutes,
+ ...(l.span&&Number.isFinite(r.span)?{span:r.span}:{}),
+ ...(r.assignment?.link===l.id&&r.assignment.revision===l.program_rev&&Number.isInteger(r.assignment.index)?{item:r.assignment.index}:{}),
+ ...l.pain?{pain:r.pain}:{},...l.notes?{note:r.note}:{}}));
 const file=n=>fs.readFileSync(n,'utf8').replace(/\r/g,'');
 async function create(db,origin,testMailer){
 const deliver=process.env.RESEND_API_KEY&&process.env.MAIL_FROM?async(to,kind,key)=>{
@@ -159,12 +163,12 @@ function queue(email,kind){
    if(path==='/logout'){await query('DELETE FROM sessions WHERE id=$1',sid);set('',0);return send({ok:true})}
    if(path==='/init'||path==='/state'){
     if(role==='patient'){
-     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.notes,m.label FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
+     const [link]=await query('SELECT l.id,l.program,l.program_rev,l.pain,l.span,l.notes,m.label FROM links l JOIN members m ON l.specialist=m.id WHERE l.patient=$1',id);
      const replies=await query('SELECT r.body,r.sent FROM replies r JOIN links l ON l.id=r.link WHERE l.patient=$1 ORDER BY r.sent DESC LIMIT 40',id);
      const [data]=path==='/init'?await query('SELECT diary,rev FROM members WHERE id=$1',id):[];
      return send({user,link,replies,...data})
     }
-    const rows=await query('SELECT l.id,l.program,l.program_rev,m.label,m.diary,l.pain,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 ORDER BY m.label,l.id',id);
+    const rows=await query('SELECT l.id,l.program,l.program_rev,m.label,m.diary,l.pain,l.span,l.notes,m.rev,(SELECT body FROM replies WHERE link=l.id ORDER BY sent DESC LIMIT 1) AS last FROM links l JOIN members m ON l.patient=m.id WHERE l.specialist=$1 ORDER BY m.label,l.id',id);
     return send({user,patients:rows.map(({diary,...l})=>({...l,rows:strip(diary,l)}))})
    }
    if(role==='specialist'){
@@ -205,11 +209,11 @@ function queue(email,kind){
      check(m,400,'Kod yanlışdır və ya vaxtı bitib.');
      if(path==='/lookup')return send(m);
      check(a.specialist===m.id&&a.consent===true);
-     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND until_at>now() AND (SELECT count(*) FROM links WHERE specialist=$1)<CASE WHEN trial_until>now() THEN 30 ELSE 3 END RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes) SELECT $3,$4,id,$5,$6 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true);
+     const r=await query('WITH used AS (UPDATE members SET invite=NULL WHERE id=$1 AND invite=$2 AND until_at>now() AND (SELECT count(*) FROM links WHERE specialist=$1)<CASE WHEN trial_until>now() THEN 30 ELSE 3 END RETURNING id) INSERT INTO links(id,patient,specialist,pain,notes,span) SELECT $3,$4,id,$5,$6,$7 FROM used RETURNING id',m.id,hash,uid(),id,a.pain===true,a.notes===true,a.span===true);
      check(r.length,409);return send({ok:true})
     }
     if(path==='/privacy'){
-     const r=await query('UPDATE links SET pain=$1,notes=$2 WHERE patient=$3 AND id=$4 RETURNING id',a.pain===true,a.notes===true,id,a.link);check(r.length,403);return send({ok:true})
+     const r=await query('UPDATE links SET pain=$1,notes=$2,span=$5 WHERE patient=$3 AND id=$4 RETURNING id',a.pain===true,a.notes===true,id,a.link,a.span===true);check(r.length,403);return send({ok:true})
     }
    }
    if(path==='/unlink'){const r=await query('DELETE FROM links WHERE id=$1 AND (patient=$2 OR specialist=$2) RETURNING id',a.link,id);check(r.length,403);return send({ok:true})}

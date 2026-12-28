@@ -17,31 +17,13 @@
   if(next!==$('againPass').value)return put('securityError','Yeni şifrələr uyğun gəlmir.');
   secureExit('password',{current:$('oldPass').value,next})
  };
- function weekly(rows,parent){
-  const card=make('div','',parent);card.className='rxCard';
-  make('strong','Son 7 gün · gündəlik seans sayı',card);
-  const grid=make('div','',card);grid.className='activityWeek';
-  const counts=new Map();
-  for(const r of rows)counts.set(r.day,(counts.get(r.day)||0)+1);
-  let before=0,now=0,active=0;
-  const date=local(today());date.setDate(date.getDate()-13);
-  for(let i=0;i<14;i++,date.setDate(date.getDate()+1)){
-   const day=dateKey(date),n=counts.get(day)||0;
-   if(i<7){before+=n;continue}
-   now+=n;if(n)active++;
-   const cell=make('span',day.slice(5).split('-').reverse().join('.'),grid);
-   if(n)cell.className='active';make('b',String(n),cell)
-  }
-  make('p',now+' seans · '+active+' aktiv gün · əvvəlki 7 gündə '+before+' seans',card);
-  make('small','Bütün qeydə alınmış seanslar daxildir.',card)
- }
  const pro=net.user.role==='specialist';
  document.querySelector('header').append($('accountHead'));
  put('netName',(pro?'Mütəxəssis':'Pasiyent')+' · '+net.user.label);
  $('tabs').hidden=pro;$('home').hidden=pro;$('netSpace').hidden=!pro;
  $('netLink').hidden=pro;$('daily').after($('netLink'));
  const rx=programUI(pro,refresh);
- let chosen=null,pending=null,latest='',dirty=false,seq=0;
+ let progressDay=today(),chosen=null,pending=null,latest='',dirty=false,seq=0;
  const drafts=new Map();
  const notice=(s,warn=false)=>{put('netStatus',s);$('netStatus').classList.toggle('warn',warn)};
  function membership(){
@@ -75,7 +57,7 @@
    put('linkedName',l?'Bağlı mütəxəssis · '+l.label:pending?'Mütəxəssis · '+pending.label+' — adı şəxsən yoxla.':'Mütəxəssisdən aldığın kodu daxil et. Bağlantı istəyə görədir.');
    $('lookupRow').hidden=!!l;$('consent').hidden=!l&&!pending;
    $('removeNet').hidden=!l;put('acceptNet',l?'İcazələri saxla':'Paylaşımı təsdiqlə');
-   if(!dirty){$('painOpt').checked=!!l?.pain;$('noteOpt').checked=!!l?.notes}
+   if(!dirty){$('painOpt').checked=!!l?.pain;$('spanOpt').checked=!!l?.span;$('noteOpt').checked=!!l?.notes}
    const box=$('messages');box.replaceChildren();
    if(l)make('h3','Mütəxəssisin rəyləri',box);
    if(l&&!net.replies.length)make('p','Hələ rəy yoxdur.',box);
@@ -92,7 +74,7 @@
   $('composeNet').hidden=!p;$('netText').value=drafts.get(chosen)||'';
   if(!p){make('p','Bağlantı gözlənilir.',list);make('h2','İlk pasiyenti əlavə et',box);make('p','Kod yarat və pasiyentə ver. O, öz panelində kodu təsdiqlədikdən sonra seanslar burada görünəcək.',box);return}
   make('h2',p.label+' · '+p.id.slice(0,6),box);
-  rx.specialist(p,box);weekly(p.rows,box);
+  drawProgress(p,box);rx.specialist(p,box);
   make('p',p.rows.length+' seans · '+new Set(p.rows.map(x=>x.day)).size+' aktiv gün',box);
   const log=make('div','',box);log.className='netLog';
   for(const r of p.rows.slice().reverse().sort((a,b)=>b.day.localeCompare(a.day))){
@@ -107,7 +89,8 @@
   try{
    const data=await netCall('state');if(request!==seq)return;
    const key=JSON.stringify(data);
-   if(key!==latest){
+   if(key!==latest||progressDay!==today()){
+    progressDay=today();
     if(!pro&&net.link?.id!==data.link?.id){dirty=false;pending=null}
     if(!pro&&net.user.rev!==data.user.rev&&!netSaving){
      const fresh=await netCall('init');if(request!==seq||netSaving)return;
@@ -126,9 +109,9 @@
  action('newCode',async()=>{const r=await netCall('invite');put('codeOut',r.code)});
  $('inviteCode').oninput=()=>{pending=null;dirty=false;paint()};
  action('lookup',async()=>{const code=$('inviteCode').value.trim();const m=await netCall('lookup',{code});if(code===$('inviteCode').value.trim()){pending={...m,code};paint()}});
- $('painOpt').onchange=$('noteOpt').onchange=()=>dirty=true;
+ $('spanOpt').onchange=$('painOpt').onchange=$('noteOpt').onchange=()=>dirty=true;
  action('acceptNet',async()=>{
-  const opts={pain:$('painOpt').checked,notes:$('noteOpt').checked};
+  const opts={span:$('spanOpt').checked,pain:$('painOpt').checked,notes:$('noteOpt').checked};
   if(net.link)await netCall('privacy',{link:net.link.id,...opts});
   else await netCall('link',{specialist:pending.id,code:pending.code,consent:true,...opts});
   pending=null;dirty=false;$('inviteCode').value='';latest='';await refresh()
