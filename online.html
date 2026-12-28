@@ -17,7 +17,7 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 #netStatus{color:#00685e}#netStatus.warn{color:#a43614}#netLink p{margin:7px 0}
 @media(max-width:860px){.netGrid{grid-template-columns:1fr}body:has(#netSpace:not([hidden])){padding-bottom:15px}}
 </style>
-<div id="accountHead"><span id="netName"></span> <button id="exitNet">Çıxış</button></div>
+<div id="accountHead"><span id="netName"></span> <button id="securityOpen">Hesab</button> <button id="exitNet">Çıxış</button></div>
 <div id="syncBar"><span>Sınaq · Real pasiyent məlumatı daxil etmə. Peşə statusu təsdiqlənmir.</span><span role="status" id="netStatus">Bağlanır…</span></div>
 <section id="netLink" hidden><h2>Mütəxəssislə əlaqə</h2>
 <p id="linkedName"></p><div class="netRow" id="lookupRow"><input id="inviteCode" aria-label="Dəvət kodu" placeholder="Dəvət kodu" maxlength="12"><button id="lookup">Kodu yoxla</button></div>
@@ -58,3 +58,27 @@ header #privacy{display:none}#netLink{grid-column:1/-1}#netSpace{max-width:none}
 <label>Ölçü<select name="unit"><option value="reps">Təkrar</option><option value="seconds">Saniyə</option><option value="minutes">Dəqiqə</option></select></label></div>
 <label>İcra qeydi (istəyə görə)<textarea name="note" maxlength="400" rows="2"></textarea></label>
 <button type="button">Hərəkəti sil</button></fieldset></template>
+<style>
+#accountDialog{width:min(430px,94vw);border:none;margin:auto;padding:24px;border-radius:20px;color:#153c38;background:white;max-height:90dvh;overflow:auto}
+#accountDialog::backdrop{background:#102f38aa}
+#accountDialog input{display:block;width:100%;box-sizing:border-box;border-radius:10px;padding:11px;margin:5px 0 14px;border:1px solid #92b7af}
+#accountDialog button{padding:10px 14px;margin-top:8px}
+#securityError{color:#aa321c}
+.activityWeek{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0}
+.activityWeek span{text-align:center;font-size:12px;background:#e5eeec;color:#244742;border-radius:8px;padding:7px 0}
+.activityWeek span.active{background:#076659;color:white}
+.activityWeek b{display:block;font-size:18px}
+</style>
+<dialog id="accountDialog" aria-labelledby="securityTitle">
+<h2 id="securityTitle">Hesab təhlükəsizliyi</h2>
+<form id="passwordForm">
+<label>Cari şifrə<input id="oldPass" type="password" required autocomplete="current-password" maxlength="128"></label>
+<label>Yeni şifrə · ən azı 12 simvol<input id="newPass" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>
+<label>Yeni şifrəni təkrarla<input id="againPass" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>
+<small>Şifrə dəyişdikdə bu cihaz daxil olmaqla bütün cihazlarda hesabdan çıxacaqsan.</small>
+<p id="securityError" role="alert"></p>
+<button class="primary" id="changePass">Şifrəni dəyiş</button>
+</form>
+<button id="logoutEverywhere">Bütün cihazlardan çıx</button>
+<button id="closeAccount">Bağla</button>
+</dialog>

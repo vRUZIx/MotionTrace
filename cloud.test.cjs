@@ -40,6 +40,15 @@ const {PGlite}=require('@electric-sql/pglite');
  await m('reply',{link:info.id,body:'ok'});assert.equal((await p('state')).replies[0].body,'ok');
  await p('unlink',{link:info.id});assert.equal((await m('state')).patients.length,0);await m('reply',{link:info.id,body:'blocked'},403);
  await p('logout');await p('init',{},401);await p('login',{...auth,password:'wrong-password'},401);await p('login',auth);assert.equal((await p('init')).diary.records.length,1);
+ const second=client(),next='updated-test-pass-992';
+ await second('login',auth);await second('init');
+ await p('password',{current:'invalid',next},403);
+ await p('password',{current:auth.password,next});
+ await second('init',{},401);await p('init',{},401);
+ await p('login',auth,401);await p('login',{...auth,password:next});await p('init');
+ await second('login',{...auth,password:next});await second('init');
+ await p('logoutAll');await second('init',{},401);await p('init',{},401);
+ console.log('PASS: password rotation and session revocation');
  console.log('PASS: accounts, sessions, consent, patient isolation, sync, revision conflict, feedback and revocation')
  }finally{s.close();await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

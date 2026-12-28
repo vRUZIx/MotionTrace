@@ -1,4 +1,40 @@
 (()=>{
+ const security=$('accountDialog');
+ $('securityOpen').onclick=()=>security.showModal();
+ $('closeAccount').onclick=()=>security.close();
+ security.onclose=()=>{$('passwordForm').reset();put('securityError','')};
+ async function secureExit(path,data){
+  const controls=security.querySelectorAll('button');
+  controls.forEach(b=>b.disabled=true);
+  try{await netCall(path,data);location.replace('/')}
+  catch(e){put('securityError',e.message)}
+  finally{controls.forEach(b=>b.disabled=false)}
+ }
+ $('logoutEverywhere').onclick=()=>{if(confirm('Bütün cihazlarda hesabdan çıxılsın?'))secureExit('logoutAll',{})};
+ $('passwordForm').onsubmit=e=>{
+  e.preventDefault();
+  const next=$('newPass').value;
+  if(next!==$('againPass').value)return put('securityError','Yeni şifrələr uyğun gəlmir.');
+  secureExit('password',{current:$('oldPass').value,next})
+ };
+ function weekly(rows,parent){
+  const card=make('div','',parent);card.className='rxCard';
+  make('strong','Son 7 gün · gündəlik seans sayı',card);
+  const grid=make('div','',card);grid.className='activityWeek';
+  const counts=new Map();
+  for(const r of rows)counts.set(r.day,(counts.get(r.day)||0)+1);
+  let before=0,now=0,active=0;
+  const date=local(today());date.setDate(date.getDate()-13);
+  for(let i=0;i<14;i++,date.setDate(date.getDate()+1)){
+   const day=dateKey(date),n=counts.get(day)||0;
+   if(i<7){before+=n;continue}
+   now+=n;if(n)active++;
+   const cell=make('span',day.slice(5).split('-').reverse().join('.'),grid);
+   if(n)cell.className='active';make('b',String(n),cell)
+  }
+  make('p',now+' seans · '+active+' aktiv gün · əvvəlki 7 gündə '+before+' seans',card);
+  make('small','Bütün qeydə alınmış seanslar daxildir.',card)
+ }
  const pro=net.user.role==='specialist';
  document.querySelector('header').append($('accountHead'));
  put('netName',(pro?'Mütəxəssis':'Pasiyent')+' · '+net.user.label);
@@ -31,7 +67,7 @@
   $('composeNet').hidden=!p;$('netText').value=drafts.get(chosen)||'';
   if(!p){make('p','Bağlantı gözlənilir.',list);make('h2','İlk pasiyenti əlavə et',box);make('p','Kod yarat və pasiyentə ver. O, öz panelində kodu təsdiqlədikdən sonra seanslar burada görünəcək.',box);return}
   make('h2',p.label+' · '+p.id.slice(0,6),box);
-  rx.specialist(p,box);
+  rx.specialist(p,box);weekly(p.rows,box);
   make('p',p.rows.length+' seans · '+new Set(p.rows.map(x=>x.day)).size+' aktiv gün',box);
   const log=make('div','',box);log.className='netLog';
   for(const r of p.rows.slice().reverse().sort((a,b)=>b.day.localeCompare(a.day))){

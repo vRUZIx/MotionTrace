@@ -77,6 +77,21 @@ async function create(db,origin){
    check(user,401,'Sessiya bitdi.');
    const {id,role}=user;
    check(path==='/init'||a.account===id,401);
+   if(path==='/logoutAll'){
+    await query('DELETE FROM sessions WHERE member=$1',id);set('',0);return send({ok:true})
+   }
+   if(path==='/password'){
+    check(validText(a.current,128)&&validText(a.next,128)&&a.next.length>=12&&a.current!==a.next,400,'Yeni şifrə ən azı 12 simvol olmalı və əvvəlkindən fərqlənməlidir.');
+    limit('password'+id,8);
+    check(!busy,429,'Yenidən sına.');busy=true;
+    try{
+     const [m]=await query('SELECT salt,hash FROM members WHERE id=$1',id);
+     check(m&&crypto.timingSafeEqual(await password(a.current,m.salt),Buffer.from(m.hash,'hex')),403,'Cari şifrə yanlışdır.');
+     const salt=token(),hash=(await password(a.next,salt)).toString('hex');
+     const [updated]=await query('WITH changed AS (UPDATE members SET salt=$1,hash=$2 WHERE id=$3 AND hash=$4 AND EXISTS (SELECT 1 FROM sessions WHERE id=$5 AND member=$3 AND expires>now()) RETURNING id), revoked AS (DELETE FROM sessions WHERE member IN (SELECT id FROM changed)) SELECT id FROM changed',salt,hash,id,m.hash,sid);
+     check(updated,401);set('',0);return send({ok:true})
+    }finally{busy=false}
+   }
    if(path==='/logout'){await query('DELETE FROM sessions WHERE id=$1',sid);set('',0);return send({ok:true})}
    if(path==='/init'||path==='/state'){
     if(role==='patient'){
