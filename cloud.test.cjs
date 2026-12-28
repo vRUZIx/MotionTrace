@@ -75,6 +75,16 @@ const {PGlite}=require('@electric-sql/pglite');
   const expiredKey=mail.get(kind+expiredEmail);assert.ok(expiredKey);
   await clients[0](kind,{key:expiredKey,password:'expired-test-234'},400)
  }
+ process.env.MAIL_TEST_TO='allowed@example.test';
+ const restricted=await create(db,origin,async()=>{throw Error('unexpected delivery')});
+ await new Promise(r=>restricted.listen(0,'127.0.0.1',r));
+ try{
+  for(const [email,status] of [['other@example.test',503],['ALLOWED@example.test',200]]){
+   const response=await fetch('http://127.0.0.1:'+restricted.address().port+'/forgot',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({email})});
+   assert.equal(response.status,status)
+  }
+ }finally{restricted.close();delete process.env.MAIL_TEST_TO}
+ console.log('PASS: test recipient restriction');
  console.log('PASS: expired links rejected');
  console.log('PASS: verification, recovery, limits, trial expiry and retention');
  console.log('PASS: password rotation and session revocation');

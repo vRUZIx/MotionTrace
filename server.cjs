@@ -40,7 +40,11 @@ const deliver=process.env.RESEND_API_KEY&&process.env.MAIL_FROM?async(to,kind,ke
  if(!r.ok)throw Error('Delivery failed')
 }:null;
 const mailer=testMailer||deliver;
+const testAddress=process.env.MAIL_TEST_TO?.trim().toLowerCase();
+const mailEnabled=email=>!!mailer&&(testAddress?email===testAddress:!/@resend\.dev/i.test(process.env.MAIL_FROM||''));
+
 async function issue(email,kind){
+ if(!mailEnabled(email))return;
  const raw=token();
  const [m]=await query(`UPDATE members SET ${kind}_key=$1,${kind}_until=now()+interval '20 minutes' WHERE email=$2 AND (${kind}_until IS NULL OR ${kind}_until<now()+interval '19 minutes') RETURNING id`,digest(raw),email);
  if(m)await mailer(email,kind,raw)
@@ -69,7 +73,7 @@ function queue(email,kind){
    if(path==='/health'){await query('SELECT 1');return send({ok:true})}
    const sid=digest((req.headers.cookie||'').split('; ').find(c=>c.startsWith(cookie+'='))?.split('=')[1]||'');
    const [user]=await query('SELECT m.id,m.label,m.role,m.rev,m.email,m.verified,m.trial_until,CASE WHEN m.trial_until>now() THEN 30 ELSE 3 END AS capacity FROM members m JOIN sessions s ON s.member=m.id WHERE s.id=$1 AND s.expires>now()',sid);
-   if(user)user.mailReady=!!mailer;
+   if(user)user.mailReady=mailEnabled(user.email);
    if(req.method==='GET'&&path==='/')return send(user?online:login,200,true);
    if(req.method==='GET'&&path==='/access')return send(login,200,true);
    check(req.method==='POST'&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403);
@@ -80,6 +84,7 @@ function queue(email,kind){
     const email=String(a.email||'').trim().toLowerCase();
     check(validText(email,254));limit('forgot'+email,4);
     limit('recovery'+(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').at(-1),25);
+    check(mailEnabled(email),503,'Sınaq rejimində bu ünvan üçün poçt xidməti bağlıdır.');
     queue(email,'reset');return send({ok:true})
    }
    if(path==='/verify'||path==='/reset'){
@@ -122,7 +127,7 @@ function queue(email,kind){
    const {id,role}=user;
    check(path==='/init'||a.account===id,401);
    if(path==='/resend'){
-    check(mailer,503,'Poçt xidməti hələ qoşulmayıb.');check(!user.verified);
+    check(user.mailReady,503,'Poçt xidməti hələ qoşulmayıb.');check(!user.verified);
     limit('verify'+id,4);
     try{await issue(user.email,'verify')}catch{check(false,503,'Məktub göndərilmədi. Bir dəqiqədən sonra yenidən sına.')}
     return send({ok:true})
