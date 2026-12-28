@@ -21,5 +21,13 @@ for(const [type,pr] of Object.entries(profiles)){
 }
 assert.equal(dailyPairs(list).length,Object.keys(profiles).length);assert.ok(dailyPairs(list).every(x=>x.includes('Fərq')));
 assert.ok(dailyPairs([list[2]])[0].includes('sağ'));
-console.log('51 balance checks passed')
+for(const [type,knee,thigh,liftFoot=true] of [['March',174,120],['LegFront',100,120],['LegSide',110,120],['KneeCurl',100,120],['March',100,120,false]]){
+ const c=new BalanceCheck(type);
+ for(let i=0;i<120;i++){
+  const a=i>=30&&i<=90?Math.sin(Math.PI*(i-30)/60):0;
+  c.step({ankleY:300-(liftFoot?60*a:0),values:[175-60*a],knee:175-(175-knee)*a,thigh:175-(175-thigh)*a,sizes:[160],trunk:0},i/30)
+ }
+ assert.equal(c.results.length,0,type+' mismatched movement')
+}
+console.log('Balance demos, bilateral tracking and mismatched movement checks passed')
 `,ctx)

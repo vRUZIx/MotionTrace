@@ -38,6 +38,8 @@ const {PGlite}=require('@electric-sql/pglite');
  for(const motion of ['Unknown','Elbow']){
   await m('program',{...data,program:{...program,items:[{...program.items[0],motion}]}},400)
  }
+ const extended=['March','LegFront','LegSide','ArmSide','KneeCurl'].map(motion=>({...program.items[0],side:'left',motion}));
+ program.items.push(...extended);
  program.items[0].motion='Squat';
  await m('program',data);assert.deepEqual((await p('state')).link.program,program);
  await m('program',data,409);

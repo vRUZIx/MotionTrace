@@ -90,7 +90,7 @@ function frame(r,t,scale=1,ox=0,oy=0){
  if(mode==='demo')updateOrbit(t);coachOverlay(scale,ox,oy);coachView();announceFrame(r,t);
  let txt=r.reason|| (mode==='demo'?'Demo · '+demoSpec[selected()].label:'Tracking · '+$('side').value+' '+selected().toLowerCase());
  if(mode==='demo'&&r.reason)txt='Demo · '+r.reason;
- if(coachMode())txt=mode==='demo'?'Demo · Videodan uyğunlaşdırılıb. Gündəliyə yazılmır.':r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
+ if(coachMode())txt=mode==='demo'?(currentProfile()?.metric?'Moti · Nümunə gündəliyə yazılmır.':'Demo · Videodan uyğunlaşdırılıb. Gündəliyə yazılmır.'):r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
  if($('state').textContent!==txt)status(txt,!!r.reason);
  $('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';
  $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'İzləmə dayandı':({'Waiting':'Gözlənilir','Low angle':'Kiçik bucaq','High angle':'Böyük bucaq'})[counter.phase];
@@ -134,7 +134,7 @@ let tracker,realPose;
 async function start(source,file){
  stop();reset();motionReview.begin(source,file);const token=gen;$('stop').disabled=false;
  $('tag').textContent=source==='demo'?'DEMO':source.toUpperCase();
- $('model').textContent=source==='demo'?'Videodan hərəkət nümunəsi':'Loading MediaPipe…';
+ $('model').textContent=source==='demo'?(currentProfile()?.metric?'Moti · Hərəkət nümunəsi':'Videodan hərəkət nümunəsi'):'Loading MediaPipe…';
  try{
   if(source!=='demo'){
    status('Hərəkət modeli hazırlanır…');modelPromise??=createModel();tracker=await modelPromise;

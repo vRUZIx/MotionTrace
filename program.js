@@ -19,12 +19,14 @@ function programUI(pro,refresh){
   const field=n=>f.querySelector('[name='+n+']');
   const selector=document.createElement('select');selector.name='motion';
   selector.add(new Option('Sərbəst hərəkət · AI olmadan',''));
-  for(const [id,name] of Object.entries(exercises))selector.add(new Option(name,id));
+  exerciseOptions(selector);
   const label=document.createElement('label');label.textContent='Moti və AI rejimi';label.append(selector);
   f.querySelector('legend').after(label);
   if(x)for(const el of f.querySelectorAll('[name]'))el.value=x[el.name]??'';
+  const hint=make('p','',label);hint.className='muted';
   function configure(){
    const type=selector.value,both=!!profiles[type]?.both;
+   hint.textContent=type?instructions[type]:'';
    field('name').readOnly=!!type;
    if(type){field('name').value=exercises[type];field('unit').value='reps'}
    field('unit').disabled=!!type;

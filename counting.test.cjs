@@ -3,14 +3,14 @@ const scope=vm.createContext({assert});
 for(const file of ['core','form','balance'])vm.runInContext(fs.readFileSync(file+'.js','utf8'),scope);
 vm.runInContext(`
 for(const fps of [10,12,24,30,60]){
- for(const type of ['SideSquat','Lunge','Lateral','Forward','Squat','Elbow','Knee']){
+ for(const type of [...Object.keys(profiles),'Elbow','Knee']){
   const run=(pattern)=>{
    const c=profiles[type]?new BalanceCheck(type):new FormCheck(type);
    for(let i=0;i<=fps*7;i++){
     const t=i/fps,phase=Math.max(0,t-1)%2;
     const a=pattern(t,phase),drift=Math.sin(3*i)*.6;
-    const val=type==='Squat'?200-55*a+drift:['SideSquat','Lunge'].includes(type)?165-80*a+drift:16+72*a+drift;
-    const x={values:profiles[type]?.both?[val,val]:[val],sizes:[100],knees:1,elbows:[170],trunk:0,support:0,lens:[100,100,100],angle:type==='Elbow'?165-70*a+drift:90+70*a+drift};
+    const val=type==='Squat'?200-55*a+drift:(profiles[type]?.standing||['SideSquat','Lunge'].includes(type))?165-80*a+drift:16+72*a+drift;
+    const x={ankleY:230-40*a,knee:170-(type==='March'?70*a:0),thigh:170,values:profiles[type]?.both?[val,val]:[val],sizes:[100],knees:1,elbows:[170],trunk:0,support:0,lens:[100,100,100],angle:type==='Elbow'?165-70*a+drift:90+70*a+drift};
     c.step(x,t);
    }
    return c.results;

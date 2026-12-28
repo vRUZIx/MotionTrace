@@ -15,7 +15,7 @@ function validateProgram(p){
   check(Number.isInteger(x.sets)&&x.sets>=1&&x.sets<=99&&Number.isInteger(x.amount)&&x.amount>=1&&x.amount<=9999);
   check(typeof x.note==='string'&&x.note.length<=400);
   if(x.motion){
-   check(['Knee','Elbow','Squat','SideSquat','Lunge','Lateral','Forward'].includes(x.motion));
+   check(['Knee','Elbow','Squat','SideSquat','Lunge','Lateral','Forward','March','LegFront','LegSide','KneeCurl','ArmSide'].includes(x.motion));
    check(['Squat','Lateral'].includes(x.motion)===(x.side==='both')&&x.unit==='reps');
   }
   return {...(x.motion?{motion:x.motion}:{}),name:x.name.trim(),side:x.side,sets:x.sets,amount:x.amount,unit:x.unit,note:x.note.trim()}

@@ -27,7 +27,7 @@ const motionReview=window.motionReview=(()=>{
  function check(p,w,h){
   if(!p?.[23])return 'findBody';
   const type=coachMode()?.type;
-  const focus=['Lateral','Forward','Elbow'].includes(type)?ids.slice(0,8):['Knee','Squat','Lunge'].includes(type)?[11,12,23,24,25,26,27,28]:ids;
+  const focus=['Lateral','ArmSide','Forward','Elbow'].includes(type)?ids.slice(0,8):['Knee','Squat','Lunge','KneeCurl','March','LegFront','LegSide'].includes(type)?[11,12,23,24,25,26,27,28]:ids;
   const a=(type==='SideSquat'?[23,25,27].map(i=>i+Number($('side').value==='right')):focus).map(i=>p[i]);
   if(a.some(v=>!v||v.y<.025||v.y>.975||v.x<.025||v.x>.975))return 'backUp';
   if(a.some(v=>v.visibility<.32))return 'trackingGap';
@@ -37,8 +37,9 @@ const motionReview=window.motionReview=(()=>{
   const span=Math.abs(p[11].x-p[12].x)*w,torso=Math.abs(p[11].y+p[12].y-p[23].y-p[24].y)*h/2;
   const c=coachMode();
   if(c&&!c.active&&torso>h*.09){
-   if(currentProfile()?.both&&span<torso*.34)return 'showFront';
-   if(!currentProfile()?.both&&span>torso*.61)return 'showSide'
+   const front=currentProfile()?.both||currentProfile()?.front;
+   if(front&&span<torso*.34)return 'showFront';
+   if(!front&&span>torso*.61)return 'showSide'
   }
   return 'framed'
  }

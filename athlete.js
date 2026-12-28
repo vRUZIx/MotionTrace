@@ -65,12 +65,13 @@ function createAthlete(canvas=$('orbit')){
   if(!replay)$('tag').textContent='DEMO · 3D';
   const rad=d=>d*Math.PI/180,deg=routine?0:demoPose(n,replay?.side??$('side').value,t).direction;
   const sitting=n==='Knee'||n==='Ankle',squat=n==='Squat',lunge=n==='Lunge';
-  const breath=Math.sin(t*1.64),drive=n==='Hip'?Math.cos(rad(deg)):0;
-  const load=n==='Hip'?.52+.48*Math.sqrt(Math.max(0,drive)):0,shift=-active*.119*load;
+  const guidedLeg=profiles[n]?.standing;
+  const breath=Math.sin(t*1.64),drive=guidedLeg?lift:n==='Hip'?Math.cos(rad(deg)):0;
+  const load=guidedLeg?1-(1-lift)**3:n==='Hip'?.52+.48*Math.sqrt(Math.max(0,drive)):0,shift=-active*.119*load;
   const h=V(shift,sitting?.519:squat?.942-.345*lift:lunge?.83-.231*lift:.956-.008*drive,squat?-.225*lift:sitting?-.19:lunge?.065*lift:0);
   const s=plus(h,-active*.031*load,.55,squat?Math.min(.31,Math.max(0,.21*lift+.0032*secondary)):sitting?.022:.015-.048*drive+(n==="Hip"?.006*secondary:lunge?Math.min(.11,Math.abs(secondary)*.005):0));
   // A small counter-shift at the shoulders balances unilateral lifts.
-  if(n==='Forward'||n==='Shoulder')s.x-=active*.014*lift;
+  if(n==='Forward'||n==='Shoulder'||n==='ArmSide')s.x-=active*.014*lift;
   s.z+=.004*breath;s.y=h.y+Math.sqrt(.55**2-(s.z-h.z)**2-(s.x-h.x)**2);
   // Stabilize gaze while the torso tilts, leaving a little natural head movement.
   const lean=Math.atan2(s.z-h.z,s.y-h.y);
@@ -99,8 +100,19 @@ function createAthlete(canvas=$('orbit')){
     W=plus(E,-d*.176,.106+.02*lift,.145)
    }
    if(on&&n==='Hip'){K=plus(H,0,-.435*Math.sin(rad(deg)),.435*Math.cos(rad(deg)));F=plus(K,0,-.425+.024*drive,-.028-.11*drive);foot=-.13*drive}
-   if(n==='Lateral'||on&&['Shoulder','Forward'].includes(n)){
-    const a=rad(routine?lift*100:90-deg);
+   if(on&&guidedLeg){
+    const {thigh,shin}=guidedAngles(n,lift),lateral=n==='LegSide';
+    const legVector=(angle,length)=>V(lateral?d*length*Math.sin(angle):0,-length*Math.cos(angle),lateral?0:length*Math.sin(angle));
+    K=H.clone().add(legVector(thigh,.43));
+    F=K.clone().add(legVector(shin,.415));
+    F.x+=d*.035;
+    if(!lateral)foot=shin*.50
+   }
+   if(n==='LegSide'&&on){
+    E=plus(A,d*.12,-.245,.135);W=plus(E,-d*.025,-.06,.27)
+   }
+   if(n==='Lateral'||on&&['ArmSide','Shoulder','Forward'].includes(n)){
+    const a=n==='ArmSide'?guidedAngles(n,lift).arm:rad(routine?lift*100:90-deg);
     const v=V(n==='Forward'?0:d*Math.sin(a),-Math.cos(a),n==='Forward'?Math.sin(a):0);
     A.y+=.029*Math.sin(a);E=A.clone().addScaledVector(v,.312);W=E.clone().addScaledVector(v,.277);W.z+=.024*Math.sin(a);const flex=rad(Math.max(-25,Math.min(35,secondary)));W.sub(E).applyAxisAngle(n==="Forward"?V(1,0,0):V(0,1,0),-d*flex).add(E)
    }
@@ -176,7 +188,7 @@ const orbit=$('orbit'),angles=$('angles');
 function updateOrbit(t){
  angles.hidden=mode==='idle';orbit.hidden=angles.hidden||flatMode;
  $('flat').textContent=mode==='demo'?'2D':flatMode?'Moti 3D':'Orijinal';
- $('orbitHelp').textContent=mode==='demo'?motion($('routine').value||selected(),t).source+' · Videodan uyğunlaşdırılıb. Modeli sürüşdürüb çevir.':'Tam bədəni göstərən video və ya kamera ilə Moti 3D-ni seç.';
+ $('orbitHelp').textContent=mode==='demo'?motion($('routine').value||selected(),t).source+(currentProfile()?.metric?' · Modeli sürüşdürüb çevir.':' · Videodan uyğunlaşdırılıb. Modeli sürüşdürüb çevir.'):'Tam bədəni göstərən video və ya kamera ilə Moti 3D-ni seç.';
  $('flat').setAttribute('aria-pressed',String(flatMode));
  if(flatMode&&mode==='demo')$('tag').textContent='DEMO · 2D';if(!orbit.hidden)try{athlete3D??=createAthlete();if(mode==="demo")athlete3D.pose(t);else if(!athlete3D.follow(realPose,t)){orbit.hidden=true;$('orbitHelp').textContent="Bütün bədən görünməlidir. İzləmə bərpa olunanda Moti 3D görünəcək."}else $('orbitHelp').textContent="Videodan təxmini 3D poza · Görüntünü sürüşdürüb çevir."}
  catch(err){console.error(err);orbit.hidden=true;flatMode=true;$('orbitHelp').textContent='3D açılmadı. WebGL dəstəyini yoxla.'}

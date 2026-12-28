@@ -8,7 +8,22 @@ function sampleCurve(v,i,t,col){
  const m=i===0?0:slope(a-at(i-1),d),n=i+2>=v.length?0:slope(d,at(i+2)-b);
  return a+t*(m+t*(3*d-2*m-n+t*(m+n-2*d)))
 }
+// Joint rotations for the guided library. Both renderers use the same eased trajectory.
+function guidedAngles(type,lift){
+ const rad=Math.PI/180;
+ const thigh=({March:64,LegSide:33,LegFront:43,KneeCurl:0,ArmSide:0})[type]*lift*rad;
+ const shin=type==='KneeCurl'?-66*lift*rad:type==='March'?-12*lift*rad:thigh;
+ return {thigh,shin,arm:(6+83*lift)*rad}
+}
 function motion(name,t,coach=false){
+ if(['March','LegFront','LegSide','KneeCurl','ArmSide'].includes(name)){
+  const duration=name==='ArmSide'?4.8:4.4;
+  const phase=Math.max(0,t%duration-1)/(duration-1);
+  const a=Math.min(1,Math.min(phase,1-phase)*2.2);
+  const lift=a*a*a*(10-15*a+6*a*a);
+  return {source:'Moti · Hərəkət nümunəsi',lift,secondary:0,procedural:true}
+ }
+
  if(name==='SideSquat')name='Squat';
  const clip=samples[name==='Lateral'?'Shoulder':name],v=clip.values;
  const wait=coach?10:0,frame=Math.max(0,t*12%(v.length+wait)-wait);
