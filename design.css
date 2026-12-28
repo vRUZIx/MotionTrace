@@ -128,3 +128,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 
 }
 #soundBox details .row{margin-top:10px}
+
+#cameraNotice:not([hidden]){display:block;padding:12px 16px;margin:0 0 10px;border-radius:12px;border-left:5px solid #4280af;background:#eaf4ff;color:#143859;font:600 15px/1.45 system-ui;overflow-wrap:anywhere}
+#cameraNotice[data-state=warn]{background:#fff1dc;color:#823007;border-color:#d75813}
+#cameraNotice[data-state=ready]{background:#ddf8ed;color:#075442;border-color:#008576}

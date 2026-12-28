@@ -50,15 +50,40 @@ function describe(){
  $('guide').textContent='Kameraya yaxın olan tərəfi seç. Kadrda yalnız bir nəfər olsun.';
  for(const [key,b] of cells){b.classList.toggle('active',key===name+$('side').value);const a=tracks.get(key)?.latest.angle;b.textContent=a==null?'—':Math.round(a)+'°'}
 }
+const cameraNotice=document.createElement('div');
+cameraNotice.id='cameraNotice';cameraNotice.hidden=true;
+cameraNotice.setAttribute('role','status');cameraNotice.setAttribute('aria-atomic','true');
+$('view').parentElement.before(cameraNotice);
+function cameraStep(check,input,t,split,pose){
+ if(!pose){check.step(input,t,split);return}
+ const angle=stableDirection(check,pose,t,split);
+ check.viewAngle=angle;
+ check.step(angle.error?{error:angle.error}:input,t,split)
+}
+function showCameraNotice(){
+ const c=coachMode(),a=c?.viewAngle;
+ cameraNotice.hidden=mode!=='camera'||paused||!a;
+ if(cameraNotice.hidden)return;
+ const warning=a.warming?null:a.error||(!c.base&&c.bad?c.live:null);
+ const title=warning?'Sayım dayandı':c.base?'Kamera hazırdır':'Kalibrasiya';
+ const description=warning||(!c.base?'Başlanğıc mövqeyini bir saniyə saxla.':'Bucaq uyğundur.');
+ const msg=title+' · '+(a.view?a.view+' görünüş':'Lazımi görünüş · '+a.target)+' — '+description;
+ if(cameraNotice.textContent!==msg){
+  cameraNotice.dataset.state=warning?'warn':c.base?'ready':'wait';
+  cameraNotice.textContent=msg
+ }
+}
 function analyze(points,w,h){
+ const poses=mode==='camera'?Object.fromEntries(sides.map(side=>[side,cameraPose(points,realPose,w,h,side)])):{};
  let focus;
  for(const name of Object.keys(jointsMap))for(const side of sides){
   const r=tracks.get(name+side).add(measure(points,side,w,h,name),lastTime,mode);
-  const tr=tracks.get(name+side);if(tr.coach)tr.coach.step(observation(points,w,h,tr,r),lastTime,tr.rows.at(-1).split);
-  for(const c of Object.values(tr.extra))c.step(r.angle==null?{error:'Oynaq görünmür. Çəkilişi yoxla.'}:balanceFrame(c.type,side,points,w,h),lastTime,tr.rows.at(-1).split);
+  const tr=tracks.get(name+side);if(tr.coach)cameraStep(tr.coach,observation(points,w,h,tr,r),lastTime,tr.rows.at(-1).split,poses[side]);
+  for(const c of Object.values(tr.extra))cameraStep(c,r.angle==null?{error:'Oynaq görünmür. Çəkilişi yoxla.'}:balanceFrame(c.type,side,points,w,h),lastTime,tr.rows.at(-1).split,poses[side]);
   cells.get(name+side).textContent=r.angle==null?'—':Math.round(r.angle)+'°';
   if(name===selected()&&side===$('side').value)focus=r;
  }
+ showCameraNotice();
  return focus
 }
 function simulate(t){
@@ -91,7 +116,9 @@ function frame(r,t,scale=1,ox=0,oy=0){
  let txt=r.reason|| (mode==='demo'?'Demo · '+demoSpec[selected()].label:'Tracking · '+$('side').value+' '+selected().toLowerCase());
  if(mode==='demo'&&r.reason)txt='Demo · '+r.reason;
  if(coachMode())txt=mode==='demo'?(currentProfile()?.metric?'Moti · Nümunə gündəliyə yazılmır.':'Demo · Videodan uyğunlaşdırılıb. Gündəliyə yazılmır.'):r.reason?'Kadrı yoxla.':'İzləmə · '+names[selected()];
- if($('state').textContent!==txt)status(txt,!!r.reason);
+ const blocked=mode==='camera'&&coachMode()?.viewAngle?.error;
+ if(blocked)txt=blocked;
+ if($('state').textContent!==txt)status(txt,!!r.reason||!!blocked);
  $('angle').textContent=r.angle==null?'—':Math.round(r.angle)+'°';
  $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'İzləmə dayandı':({'Waiting':'Gözlənilir','Low angle':'Kiçik bucaq','High angle':'Böyük bucaq'})[counter.phase];
  $('clock').textContent=t.toFixed(1)+' s';$('quality').textContent=r.reason?'Ölçü yoxdur':'3 nöqtə izlənir';
@@ -104,6 +131,7 @@ function reset(){
  $('quality').textContent='';$('clock').textContent='';$('export').disabled=true;graph(0)
 }
 function stop(){
+ cameraNotice.hidden=true;
  window.motionReview?.finish();
  orbit.hidden=angles.hidden=true;realPose=null;athlete3D?.reset();
  gen++;cancelAnimationFrame(raf);video.pause();
@@ -170,7 +198,7 @@ function changeFocus(){
  coachView(true);if(r.reason)status(r.reason,true);else if(video.ended||mode==='idle')status('Session review · '+tr.side+' '+tr.name.toLowerCase());
 }
 $('pause').onclick=async()=>{
- paused=!paused;voiceReset();$('pause').textContent=paused?'Davam et':'Fasilə';
+ paused=!paused;showCameraNotice();voiceReset();$('pause').textContent=paused?'Davam et':'Fasilə';
  if(paused){cancelAnimationFrame(raf);video.pause();status('Fasilə.');if(mode==='camera')for(const tr of tracks.values()){tr.counter.clear();tr.prev=null;tr.split=true}}
  else{lastTick=0;if(mode!=='demo')await video.play();raf=requestAnimationFrame(tick)}
 };
