@@ -58,6 +58,14 @@ function cameraStep(check,input,t,split,pose){
  if(!pose){check.step(input,t,split);return}
  const angle=stableDirection(check,pose,t,split);
  check.viewAngle=angle;
+ // Describe recent tracking coverage, not a probability of correct diagnosis.
+ if(split||!check.signal||t<=check.signal.at(-1)?.t)check.signal=[];
+ const signal=check.signal;
+ signal.push({t,usable:!angle.error&&!input.error&&!input.uncertain,oblique:angle.view==='Çəp'});
+ while(signal[0].t<t-2)signal.shift();
+ const usable=signal.filter(x=>x.usable).length/signal.length;
+ check.confidence=angle.error||input.error||usable<.65?'aşağı':
+  usable<.9||signal.some(x=>x.oblique)||t-signal[0].t<.5?'orta':'yüksək';
  check.step(angle.error?{error:angle.error}:input,t,split)
 }
 function showCameraNotice(){
@@ -67,7 +75,8 @@ function showCameraNotice(){
  const warning=a.warming?null:a.error||(!c.base&&c.bad?c.live:null);
  const title=warning?'Sayım dayandı':c.base?'Kamera hazırdır':'Kalibrasiya';
  const description=warning||(!c.base?'Başlanğıc mövqeyini bir saniyə saxla.':'Bucaq uyğundur.');
- const msg=title+' · '+(a.view?a.view+' görünüş':'Lazımi görünüş · '+a.target)+' — '+description;
+ const held=c.active&&c.confirmed&&c.prev-c.start>3;
+ const msg=title+' · '+(a.view?a.view+' görünüş':'Lazımi görünüş · '+a.target)+' — '+(held&&!warning?'Hərəkət izlənir. Sayım başlanğıca qayıdanda tamamlanır.':description)+(c.base?' · İzləmə etibarı: '+c.confidence:'');
  if(cameraNotice.textContent!==msg){
   cameraNotice.dataset.state=warning?'warn':c.base?'ready':'wait';
   cameraNotice.textContent=msg
@@ -79,7 +88,11 @@ function analyze(points,w,h){
  for(const name of Object.keys(jointsMap))for(const side of sides){
   const r=tracks.get(name+side).add(measure(points,side,w,h,name),lastTime,mode);
   const tr=tracks.get(name+side);if(tr.coach)cameraStep(tr.coach,observation(points,w,h,tr,r),lastTime,tr.rows.at(-1).split,poses[side]);
-  for(const c of Object.values(tr.extra))cameraStep(c,r.angle==null?{error:'Oynaq görünmür. Çəkilişi yoxla.'}:balanceFrame(c.type,side,points,w,h),lastTime,tr.rows.at(-1).split,poses[side]);
+  for(const c of Object.values(tr.extra)){
+   const overlap=r.reason?.startsWith('Check framing')&&['March','Lateral'].includes(c.type);
+   const input=r.angle==null&&!overlap?{error:'Oynaq görünmür. Çəkilişi yoxla.'}:balanceFrame(c.type,side,points,w,h);
+   cameraStep(c,input,lastTime,tr.rows.at(-1).split,poses[side])
+  }
   cells.get(name+side).textContent=r.angle==null?'—':Math.round(r.angle)+'°';
   if(name===selected()&&side===$('side').value)focus=r;
  }

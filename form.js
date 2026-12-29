@@ -25,7 +25,7 @@ function observation(points,w,h,tr,r){
 }
 class FormCheck{
  constructor(type){this.type=type;this.results=[];this.lost=0;this.prev=null;this.clear()}
- clear(){this.scaleSince=null;this.base=null;this.settle=[];this.active=false;this.live='Başlanğıc mövqeyini bir saniyə saxla.';this.bad=false;this.current=null;this.pending={}}
+ clear(){this.scaleSince=null;this.rangeEstimate=null;this.returnValley=null;this.base=null;this.settle=[];this.active=false;this.live='Başlanğıc mövqeyini bir saniyə saxla.';this.bad=false;this.current=null;this.pending={}}
  gap(msg){
  if(this.active)this.lost++;
  this.clear();this.prev=null;this.live=msg;this.bad=true
@@ -41,16 +41,41 @@ class FormCheck{
    stable(x=>x.support,4)&&stable(x=>x.angle,6));
  }
  // Require sustained movement and a return, with tolerance bounded by the observed excursion.
+ // Learn only from completed cycles in the current continuous view.
+ minRise(squat=false){
+  const standard=squat?10:20;
+  return this.rangeEstimate==null?standard:Math.min(standard,Math.max(standard*.8,this.rangeEstimate*.7))
+ }
+ armed(delta,threshold){
+  // After a wide return, a static residual angle is not a new lift.
+  if(this.returnValley!=null){
+   this.returnValley=Math.min(this.returnValley,Math.max(0,delta));
+   if(delta-this.returnValley<threshold)return false;
+   this.returnValley=null
+  }
+  return delta>=threshold
+ }
+ learnRange(squat=false){
+  const bounded=Math.max(squat?10:20,this.peak);
+  this.rangeEstimate=this.rangeEstimate==null?bounded:.75*this.rangeEstimate+.25*bounded
+ }
  returned(delta,t,squat=false){
-  const floor=squat?10:20;
+  const floor=this.minRise(squat);
   if(delta>=floor){
    this.above??=t;
    if(t-this.above>=.065)this.confirmed=true;
   }else this.above=null;
   const limit=squat?Math.min(5,Math.max(3,this.peak*.18)):Math.min(16,Math.max(7,this.peak*.20));
-  if(delta>limit){this.end=null;return false}
+  // A large excursion can finish slightly above the starting position.
+  // Require a longer stable return in that outer band.
+  const band=this.type==='Forward'||this.type==='Lateral'||this.type==='Knee'
+   ?Math.max(limit,Math.min(26,this.peak*.29)):limit;
+  if(delta>band){this.end=null;return false}
   this.end??=t;
-  return t-this.end>=.06;
+  const dwell=this.type==='Knee' ? .18 : delta>limit ? .15 : .06;
+  if(t-this.end<dwell)return false;
+  this.returnValley=Math.max(0,delta);
+  return true;
  }
  step(x,t,split=false){
  if(split||this.prev!=null&&(t<=this.prev||t-this.prev>.45))this.gap('Kadrlar arasında fasilə yarandı. Başlanğıc mövqeyini yenidən göstər.');
@@ -68,10 +93,14 @@ class FormCheck{
  return
  }
  const b=this.base;
- if(x.lens.some((v,i)=>Math.abs(v/b.lens[i]-1)>.32))return this.gap('Görüntü nisbəti dəyişdi. Kameranı sabitlə, yandan çək və başlanğıcı göstər.');
+ // Foreshortening during seated extension affects the shin, not the torso.
+ const ratio=x.lens.map((v,i)=>v/b.lens[i]);
+ const stableSeat=knee&&Math.abs(ratio[0]-1)<.15&&Math.abs(ratio[1]-1)<.2&&
+  Math.abs(x.support-b.support)<17&&Math.abs(x.trunk-b.trunk)<15;
+ if(ratio.some((v,i)=>Math.abs(v-1)>(stableSeat&&i===2&&v<1 ? .49 : .32)))return this.gap('Görüntü nisbəti dəyişdi. Kameranı sabitlə, yandan çək və başlanğıcı göstər.');
  const delta=sign*(x.angle-b.angle);
  if(!this.active){
- if(delta<12){this.current=x;return}
+ if(!this.armed(delta,12)){this.current=x;return}
  this.active=true;this.start=t;this.above=null;this.confirmed=false;this.peak=0;this.low=Infinity;this.issues={};this.pending={};this.end=null;this.samples=0;this.live='Hərəkət izlənir.';this.bad=false
  }
  this.current=x;this.samples++;
@@ -87,8 +116,9 @@ class FormCheck{
  if(this.peak-delta>12)this.low=Math.min(this.low,delta);
  mark('reverse',delta-this.low,12);
  if(!this.returned(delta,t))return;
- if(!this.confirmed||this.samples<5||this.peak<20||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
+ if(!this.confirmed||this.samples<5||this.peak<this.minRise()||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
  else{
+ this.learnRange();
  const issues={...this.issues};
  this.results.push({start:this.start,t:Math.round(t*10)/10,issues});
  this.bad=!!Object.keys(issues).length;this.live=this.bad?fixes[Object.keys(issues)[0]]:'Bu təkrarda yoxlanılan meyarlardan yayınma görünmədi.'

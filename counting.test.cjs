@@ -28,3 +28,26 @@ const tr=new Track('Shoulder','left');
 assert.equal(tr.counter.count,1);
 `,scope);
 console.log('Rep checks passed at 10, 12, 24, 30 and 60 fps');
+
+vm.runInContext(`
+{
+ const knee=new FormCheck('Knee'),arm=new BalanceCheck('Forward'),march=new BalanceCheck('March');
+ for(let i=0;i<=300;i++){
+  const t=i/20,up=t>1&&t<13,blip=i===85||i===86;
+  knee.step({angle:up&&!blip?150:90,trunk:0,support:0,lens:[1,1,up ? .72 : 1]},t);
+  arm.step({values:[up?95:t<=1?5:29],trunk:0,elbows:[170],sizes:[100]},t);
+  march.step({uncertain:up,ankleY:up?220:300,knee:up?110:175,thigh:up?100:175,values:[up?100:175],trunk:0,sizes:[100]},t);
+  if(t<13){assert.equal(knee.results.length,0);assert.equal(arm.results.length,0)}
+ }
+ assert.equal(knee.results.length,1);assert.equal(arm.results.length,1);assert.equal(arm.active,false);
+ assert.equal(march.results.length,0);
+ const small=new FormCheck('Elbow');
+ for(let i=0;i<=150;i++){
+  const a=i>=20&&i<60?22:i>=80&&i<120?18:0;
+  small.step({angle:165-a,trunk:0,support:0,lens:[1,1,1]},i/20)
+ }
+ assert.equal(small.results.length,2);
+ small.gap('reset');assert.equal(small.minRise(),20)
+}
+`,scope);
+console.log('PASS holds, transient dips, residual angles, uncertain legs and bounded range calibration');

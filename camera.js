@@ -25,10 +25,19 @@ function cameraDirection(type,pose){
 }
 
 function stableDirection(check,pose,t,split){
- const a=cameraDirection(check.type,pose);
+ let a=cameraDirection(check.type,pose);
  if(split||check.cameraTime==null||t<=check.cameraTime||t-check.cameraTime>.45){
   check.cameraSince=null;check.cameraWarning=null
  }
+
+ // Ignore one borderline depth estimate only after a stable lock.
+ const locked=check.cameraSince!=null&&t-check.cameraSince>=.32;
+ const front=a.target==='Öndən',yaw=pose.yaw;
+ if(locked&&a.error&&a.view&&yaw!=null&&pose.width!=null&&
+   (front?yaw<=48&&pose.width>=.43:yaw>=38&&pose.width<=.53)){
+  check.borderSince??=t;
+  if(t-check.borderSince<.16)a={...a,error:null}
+ }else check.borderSince=null;
  check.cameraTime=t;
  if(a.error){
   check.cameraSince=null;check.cameraWarning=a.error;
