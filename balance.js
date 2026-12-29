@@ -146,7 +146,7 @@ class BalanceCheck extends FormCheck{
    this.type==='KneeCurl'?Math.abs(x.thigh-b.thigh)<18:true);
   this.peak=move;this.pair=v.map(z=>Math.round(z*10)/10)}
  if(!this.returned(move,t,squat))return;
- if(this.clearPeakFrames<2||!this.matches||!this.confirmed||this.samples<5||this.peak<(this.type==='SideSquat'?40:this.minRise(squat))||t-this.start<.4){
+ if(this.clearPeakFrames<2||!this.matches||!this.confirmed||!this.enoughSamples(t,squat)||this.peak<(this.type==='SideSquat'?40:this.minRise(squat))||t-this.start<.4){
  this.lost++;this.live='Təkrar seçilmədi. Hərəkəti bal üçün artırma.';this.bad=true
  }else{
  this.learnRange(squat);this.results.push({start:this.start,t:Math.round(t*10)/10,issues:{...this.issues},pair:this.pair});

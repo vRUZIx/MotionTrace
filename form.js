@@ -59,6 +59,13 @@ class FormCheck{
   const bounded=Math.max(squat?10:20,this.peak);
   this.rangeEstimate=this.rangeEstimate==null?bounded:.75*this.rangeEstimate+.25*bounded
  }
+ // At 4–6 FPS a short cycle can have just two raised and two return
+ // frames. Keep confirmation, return dwell and the 450 ms gap guard.
+ enoughSamples(t,squat=false){
+  if(this.samples>=5)return true;
+  return this.samples===4&&t-this.start>=.48&&this.confirmed&&
+   this.peak>=1.5*this.minRise(squat)&&this.end!=null&&t-this.end>=.1
+ }
  returned(delta,t,squat=false){
   const floor=this.minRise(squat);
   if(delta>=floor){
@@ -116,7 +123,7 @@ class FormCheck{
  if(this.peak-delta>12)this.low=Math.min(this.low,delta);
  mark('reverse',delta-this.low,12);
  if(!this.returned(delta,t))return;
- if(!this.confirmed||this.samples<5||this.peak<this.minRise()||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
+ if(!this.confirmed||!this.enoughSamples(t)||this.peak<this.minRise()||t-this.start<.4){this.lost++;this.live='Hərəkəti etibarlı ayırmaq olmadı. Planındakı həddi dəyişmə. Çəkilişi yoxla.';this.bad=true}
  else{
  this.learnRange();
  const issues={...this.issues};

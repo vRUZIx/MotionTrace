@@ -63,8 +63,10 @@ function cameraStep(check,input,t,split,pose){
  const signal=check.signal;
  signal.push({t,usable:!angle.error&&!input.error&&!input.uncertain,oblique:angle.view==='Çəp'});
  while(signal[0].t<t-2)signal.shift();
+ const span=t-signal[0].t;
+ check.sparse=span>=1&&(signal.length-1)/span<7;
  const usable=signal.filter(x=>x.usable).length/signal.length;
- check.confidence=angle.error||input.error||usable<.65?'aşağı':
+ check.confidence=check.sparse||angle.error||input.error||usable<.65?'aşağı':
   usable<.9||signal.some(x=>x.oblique)||t-signal[0].t<.5?'orta':'yüksək';
  check.step(angle.error?{error:angle.error}:input,t,split)
 }
@@ -74,15 +76,17 @@ function showCameraNotice(){
  if(cameraNotice.hidden)return;
  const warning=a.warming?null:a.error||(!c.base&&c.bad?c.live:null);
  const title=warning?'Sayım dayandı':c.base?'Kamera hazırdır':'Kalibrasiya';
- const description=warning||(!c.base?'Başlanğıc mövqeyini bir saniyə saxla.':'Bucaq uyğundur.');
+ const description=warning||(c.sparse?'Kadr sürəti aşağıdır. Sürətli təkrarlar sayılmaya bilər.':!c.base?'Başlanğıc mövqeyini bir saniyə saxla.':'Bucaq uyğundur.');
  const held=c.active&&c.confirmed&&c.prev-c.start>3;
- const msg=title+' · '+(a.view?a.view+' görünüş':'Lazımi görünüş · '+a.target)+' — '+(held&&!warning?'Hərəkət izlənir. Sayım başlanğıca qayıdanda tamamlanır.':description)+(c.base?' · İzləmə etibarı: '+c.confidence:'');
+ const msg=title+' · '+(a.view?a.view+' görünüş':'Lazımi görünüş · '+a.target)+' — '+(held&&!warning&&!c.sparse?'Hərəkət izlənir. Sayım başlanğıca qayıdanda tamamlanır.':description)+(c.base?' · İzləmə etibarı: '+c.confidence:'');
  if(cameraNotice.textContent!==msg){
   cameraNotice.dataset.state=warning?'warn':c.base?'ready':'wait';
   cameraNotice.textContent=msg
  }
 }
 function analyze(points,w,h){
+ const active=selected(),limb=$('side').value;
+ const matrixUpdate=mode!=='camera'||lastTime-lastPanel>=.25;
  const poses=mode==='camera'?Object.fromEntries(sides.map(side=>[side,cameraPose(points,realPose,w,h,side)])):{};
  let focus;
  for(const name of Object.keys(jointsMap))for(const side of sides){
@@ -93,8 +97,8 @@ function analyze(points,w,h){
    const input=r.angle==null&&!overlap?{error:'Oynaq görünmür. Çəkilişi yoxla.'}:balanceFrame(c.type,side,points,w,h);
    cameraStep(c,input,lastTime,tr.rows.at(-1).split,poses[side])
   }
-  cells.get(name+side).textContent=r.angle==null?'—':Math.round(r.angle)+'°';
-  if(name===selected()&&side===$('side').value)focus=r;
+  if(matrixUpdate)cells.get(name+side).textContent=r.angle==null?'—':Math.round(r.angle)+'°';
+  if(name===active&&side===limb)focus=r;
  }
  showCameraNotice();
  return focus
@@ -119,7 +123,8 @@ function graph(t){
  }
 }
 function frame(r,t,scale=1,ox=0,oy=0){
- if(mode==='demo')r=focusTrack().add(r,t,mode);report(focusTrack());
+ if(mode==='demo')r=focusTrack().add(r,t,mode);
+ if(mode!=='camera'||t-lastPanel>=.25){report(focusTrack());lastPanel=t}
  if(r.coords){
   const pts=r.coords.map(([x,y])=>[x*scale+ox,y*scale+oy]);
   line(ctx,pts,'#0a3036',12);line(ctx,pts,mint,6);
@@ -136,39 +141,61 @@ function frame(r,t,scale=1,ox=0,oy=0){
  $('count').textContent=coachMode()?.results.length??counter.count;$('phase').textContent=r.reason?'İzləmə dayandı':({'Waiting':'Gözlənilir','Low angle':'Kiçik bucaq','High angle':'Böyük bucaq'})[counter.phase];
  $('clock').textContent=t.toFixed(1)+' s';$('quality').textContent=r.reason?'Ölçü yoxdur':'3 nöqtə izlənir';
 
- $('export').disabled=false;graph(t)
+ $('export').disabled=false;
+ if(mode!=='camera'||t-lastGraph>=.125){graph(t);lastGraph=t}
 }
 function reset(){
+ lastPanel=lastGraph=-Infinity;decoded=-1;
  tracks.clear();for(const name in jointsMap)for(const side of sides){const tr=new Track(name,side);if(['Knee','Elbow'].includes(name))tr.coach=new FormCheck(name);tr.extra={};for(const [kind,cfg] of Object.entries(profiles))if(cfg.joint===name)tr.extra[kind]=new BalanceCheck(kind);tracks.set(name+side,tr)};bindTrack();lastTime=-1;demoTime=0;lastTick=0;
  $('count').textContent='0';$('angle').textContent='—';$('phase').textContent='Waiting';
  $('quality').textContent='';$('clock').textContent='';$('export').disabled=true;graph(0)
 }
 function stop(){
  cameraNotice.hidden=true;
+ if(mode==='camera'&&rows.length){report(focusTrack());graph(lastTime)}
  window.motionReview?.finish();
  orbit.hidden=angles.hidden=true;realPose=null;athlete3D?.reset();
- gen++;cancelAnimationFrame(raf);video.pause();
+ gen++;cancelFrame();video.pause();
  video.srcObject?.getTracks().forEach(t=>t.stop());video.srcObject=null;
  video.removeAttribute('src');video.load();if(url)URL.revokeObjectURL(url);url=null;
  mode='idle';paused=false;voiceReset();$('pause').textContent='Fasilə';$('pause').disabled=true;$('stop').disabled=true;
  $('tag').textContent='STOPPED';$('model').textContent='Seans bitdi';bg();coachView(true);status('Seans dayandırıldı. Nəticəni yüklə və ya yeni mənbə seç.')
 }
 function fail(e){stop();status('Unable to start. '+e.message+' Try a supported video or check camera access.',true)}
-function tick(now){
+// Camera time advances between exposures too. Only infer on a fresh video frame.
+let videoFrame=null,lastPanel=-Infinity,lastGraph=-Infinity,decoded=-1;
+function cancelFrame(){
+ cancelAnimationFrame(raf);
+ if(videoFrame!=null)video.cancelVideoFrameCallback(videoFrame);
+ videoFrame=null
+}
+function queueFrame(){
+ if(mode==='camera'&&video.requestVideoFrameCallback&&video.cancelVideoFrameCallback){
+  videoFrame=video.requestVideoFrameCallback((now,metadata)=>{
+   videoFrame=null;tick(now,metadata.mediaTime)
+  })
+ }else raf=requestAnimationFrame(tick)
+}
+function tick(now,mediaTime=video.currentTime){
  if(paused||mode==='idle')return;
  try{
  if(mode==='demo'){
   demoTime+=lastTick?Math.min(100,now-lastTick)/1000:0;lastTick=now;
   if(demoTime-lastTime>.05){lastTime=demoTime;frame(simulate(demoTime),demoTime)}else if(athlete3D&&!flatMode)athlete3D.pose(demoTime)
- }else if(video.readyState>=2&&video.currentTime>lastTime){
+ }else if(video.readyState>=2&&mediaTime>lastTime){
   const w=video.videoWidth,h=video.videoHeight,s=Math.min(960/w,600/h),x=(960-w*s)/2,y=(600-h*s)/2;
-  lastTime=video.currentTime;
+  if(mode==='camera'&&!(video.requestVideoFrameCallback&&video.cancelVideoFrameCallback)){
+   const serial=video.getVideoPlaybackQuality?.().totalVideoFrames;
+   if(serial>0&&serial===decoded){queueFrame();return}
+   decoded=serial
+  }
+  lastTime=mediaTime;
   const detection=tracker.detectForVideo(video,performance.now()),points=detection.landmarks[0];
   ctx.fillStyle='#092729';ctx.fillRect(0,0,960,600);ctx.drawImage(video,x,y,w*s,h*s);
   realPose=detection.worldLandmarks?.[0];motionReview.capture(points,realPose,lastTime,w,h);updateOrbit(lastTime);
   frame(analyze(points,w,h),lastTime,s,x,y);
  }
- raf=requestAnimationFrame(tick)
+ queueFrame()
  }catch(e){fail(e)}
 }
 let tracker,realPose;
@@ -182,13 +209,13 @@ async function start(source,file){
    if(token!==gen)return;
    $('model').textContent='MediaPipe Lite';
    if(source==='camera'){
-    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:$('facing').value}},audio:false});
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30},facingMode:{ideal:$('facing').value}},audio:false});
     if(token!==gen){stream.getTracks().forEach(t=>t.stop());return}video.srcObject=stream
    }else{url=URL.createObjectURL(file);video.src=url}
    await video.play();if(token!==gen)return
   }
   $('jointNote').textContent=source==='demo'?'Demo · Oynağı və tərəfi dəyişmək üçün cədvəldən seç.':'Qrafikə baxmaq üçün ölçü seç.';
-  mode=source;flatMode=source!=='demo';refreshCoach();voiceReset();$('pause').disabled=false;raf=requestAnimationFrame(tick);
+  mode=source;flatMode=source!=='demo';refreshCoach();voiceReset();$('pause').disabled=false;queueFrame();
  }catch(e){if(token===gen){modelPromise=null;fail(e)}}
 }
 $('open').onclick=()=>$('file').click();
@@ -212,10 +239,10 @@ function changeFocus(){
 }
 $('pause').onclick=async()=>{
  paused=!paused;showCameraNotice();voiceReset();$('pause').textContent=paused?'Davam et':'Fasilə';
- if(paused){cancelAnimationFrame(raf);video.pause();status('Fasilə.');if(mode==='camera')for(const tr of tracks.values()){tr.counter.clear();tr.prev=null;tr.split=true}}
- else{lastTick=0;if(mode!=='demo')await video.play();raf=requestAnimationFrame(tick)}
+ if(paused){cancelFrame();video.pause();status('Fasilə.');if(mode==='camera')for(const tr of tracks.values()){tr.counter.clear();tr.prev=null;tr.split=true}}
+ else{lastTick=0;const token=gen;if(mode!=='demo')await video.play();if(token===gen&&!paused)queueFrame()}
 };
-video.onended=()=>{if(mode==='video'){motionReview.finish();cancelAnimationFrame(raf);voiceReset();manageScreen(false);coachView(true);$('pause').disabled=true;status('Video bitdi. CSV yüklə və ya yeni video seç.')}};
+video.onended=()=>{if(mode==='video'){motionReview.finish();cancelFrame();voiceReset();manageScreen(false);coachView(true);$('pause').disabled=true;status('Video bitdi. CSV yüklə və ya yeni video seç.')}};
 $('export').onclick=()=>{
  const lines=Array.from(tracks.values()).flatMap(tr=>tr.rows).map(r=>[r.source,r.name,r.side,r.t.toFixed(3),r.angle?.toFixed(2)??'',r.cycles,r.reason].join(','));
  const csv='source,joint,side,time_s,angle_deg,cycles,gap_reason\n'+lines.join('\n');

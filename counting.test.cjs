@@ -51,3 +51,22 @@ vm.runInContext(`
 }
 `,scope);
 console.log('PASS holds, transient dips, residual angles, uncertain legs and bounded range calibration');
+
+vm.runInContext(`
+for(const type of ['Elbow','Knee','ArmSide']){
+ function sparse(sequence){
+  const c=type==='ArmSide'?new BalanceCheck(type):new FormCheck(type);
+  [0,0,0,0,...sequence].forEach((d,i)=>c.step({
+   angle:type==='Knee'?90+d:165-d,trunk:0,support:0,lens:[1,1,1],
+   values:[12+d],elbows:[165],sizes:[100]
+  },i/4));
+  return c.results.length
+ }
+ assert.equal(sparse([38,60,0,0]),1);
+ assert.equal(sparse([0,70,0,0]),0);
+ assert.equal(sparse([40,70,50,45]),0);
+ assert.equal(sparse([40,70,0]),0);
+ assert.equal(sparse([13,15,0,0]),0);
+}
+`,scope);
+console.log('PASS sparse 4 FPS cycles, spikes and incomplete returns');

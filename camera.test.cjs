@@ -22,3 +22,29 @@ assert(cameraPose([],[],600,600,'right').error);
 assert(cameraDirection('ArmSide',{width:.7,yaw:75}).error);
 assert(cameraDirection('Knee',{width:null,yaw:null}).error);
 console.log('PASS camera checks for 12 exercises, tracking loss and recovery');
+
+// Drive the real camera scheduler with an advancing playback clock and duplicate frames.
+const app=fs.readFileSync('app.js','utf8');
+const scheduler=app.slice(app.indexOf('let videoFrame='),app.indexOf('let tracker,realPose'));
+for(const native of [true,false]){
+ let callback,serial=1,inferences=0;
+ const video={readyState:4,videoWidth:640,videoHeight:480,currentTime:1,
+  getVideoPlaybackQuality:()=>({totalVideoFrames:serial})};
+ const schedule=fn=>{callback=fn;return 1},cancel=()=>{callback=null};
+ if(native)Object.assign(video,{requestVideoFrameCallback:schedule,cancelVideoFrameCallback:cancel});
+ const sandbox={mode:'camera',paused:false,video,raf:null,lastTime:-1,realPose:null,
+  ctx:{fillRect(){},drawImage(){}},motionReview:{capture(){}},performance,
+  tracker:{detectForVideo(){inferences++;return {landmarks:[]}}},
+  updateOrbit(){},analyze(){},frame(){},fail(e){throw e},
+  requestAnimationFrame:schedule,cancelAnimationFrame:cancel};
+ require('node:vm').runInNewContext(scheduler+';queueFrame()',sandbox);
+ callback(1,native?{mediaTime:1}:undefined);
+ video.currentTime=1.01;callback(2,native?{mediaTime:1}:undefined);
+ assert.equal(inferences,1);
+ serial++;video.currentTime=1.1;callback(3,native?{mediaTime:1.1}:undefined);
+ assert.equal(inferences,2);
+ sandbox.cancelFrame();assert.equal(callback,null);
+ sandbox.queueFrame();sandbox.paused=true;callback(4,native?{mediaTime:1.2}:undefined);
+ assert.equal(inferences,2)
+}
+console.log('PASS fresh frames, duplicates, cancellation and pause on native and fallback schedulers');
