@@ -1,0 +1,50 @@
+name: MotionTrace Team
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+  issues:
+    types: [closed, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+concurrency:
+  group: team-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  queue:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'issues' || github.event.issue.user.login == github.repository_owner)
+    name: Queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v8
+        with:
+          script: await require('./team/queue.cjs')({github,context,core})
+  checks:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'issues'
+    name: ${{ matrix.team }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        team: [Camera, QA, Data, Product]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - if: matrix.team == 'Data'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated checks
+        run: node team/check.cjs ${{ matrix.team }}

@@ -1,0 +1,68 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotionTrace · Komanda</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#142e38;background:#f3f6f8}main{max-width:1250px;margin:auto;padding:28px 4vw}header{background:#092d34;color:white}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}strong{color:#63e7c3}nav{font-weight:600}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:34px 0 8px}header p{color:#bfdbdf}button,select{font:inherit;cursor:pointer;border:1px solid #d2dfe4;padding:9px 14px;border-radius:8px;background:white;color:#16454c}button{background:#7df2cc;border:none;font-weight:650}button:disabled{opacity:.6}section{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0 28px}article,.card{background:white;border:1px solid #dbe5e9;border-radius:14px;padding:17px;overflow-wrap:anywhere}article{border-top:4px solid #90a5b5}article.success{border-top-color:#159974}article.failure{border-top-color:#cb4242}article.in_progress{border-top-color:#db8e10}small,footer{color:#536b76;font-size:13px}article b{font-size:17px}article p{margin-bottom:0}h2{font-size:20px;margin:4px 0}.card{margin-top:10px;display:block}.card b{display:block;margin:10px 0 0}span{font:600 12px system-ui;border-radius:6px;padding:4px 8px;background:#edf2f7}.P0{color:#a42d39;background:#ffe7e9}.P1{color:#955200;background:#fff0d2}h3{font-size:15px;display:flex;justify-content:space-between}.lane:first-child .card{border-left:4px solid #13a785}#msg{font-size:14px}footer{line-height:1.6} @media(max-width:920px){section{grid-template-columns:1fr 1fr}}@media(max-width:570px){section{grid-template-columns:1fr}#jobs{gap:8px}article{padding:12px}nav{font-size:13px}}
+</style>
+<header><main><nav><a href="./"><strong>∿</strong> MotionTrace / Komanda</a><a href="https://github.com/vRUZIx/MotionTrace/actions/workflows/team.yml">GitHub Actions ↗</a></nav>
+<div class="row"><h1>İş bölgüsü və testlər</h1><button id="refresh">↻ Yenilə</button></div><p id="msg" aria-live="polite">GitHub yoxlanılır…</p></main></header>
+<main><div class="row"><h2>Paralel yoxlamalar</h2><a id="run">Son icra ↗</a></div><section id="jobs"></section>
+<div class="row"><h2 id="title">Kanban</h2><select id="filter" aria-label="Komanda"><option value="">Bütün komandalar</option></select></div><section id="lanes"></section>
+<footer>Testlər hər 4 saatdan bir və main yenilənəndə planlaşdırılır. GitHub növbəsində gecikmə ola bilər. Testin keçməsi kartı bağlamır. Kartın prioritetini GitHub-da P0–P3 etiketi ilə dəyiş. Gözlətmək üçün mt:hold əlavə et. Panel açıq olanda məlumatlar 5 dəqiqədən bir yoxlanılır.</footer></main>
+<script>
+const $=id=>document.getElementById(id),repo='https://github.com/vRUZIx/MotionTrace',api='https://api.github.com/repos/vRUZIx/MotionTrace'
+const teams={Camera:'Kamera və sayım',QA:'Gündəlik və interfeys',Data:'PostgreSQL və API',Product:'Veb tətbiq və növbə'}
+const states={success:'✓ Keçdi',failure:'× Xəta',in_progress:'● İcradadır',queued:'Növbədə',cancelled:'Dayandırıldı',skipped:'Buraxıldı',timed_out:'Vaxt bitdi',waiting:'Gözləyir'}
+for(const [key,name] of Object.entries(teams))$('filter').add(new Option(name,key))
+function el(parent,tag,txt='',cls=''){const e=document.createElement(tag);e.textContent=txt;e.className=cls;parent.append(e);return e}
+async function get(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()}
+let cards=[],tasks=[]
+function board(){
+ $('lanes').replaceChildren()
+ const list=cards.filter(t=>!$('filter').value||t.team===$('filter').value)
+ $('title').textContent='Kanban · '+list.length+' kart'
+ ;['Növbəti','Planlaşdırılıb','Gözləyir','Bağlanıb'].forEach((label,i)=>{
+ const lane=el($('lanes'),'div','','lane'),items=list.filter(t=>t.lane===i)
+ el(el(lane,'h3',label),'span',items.length)
+ for(const t of items){
+ const a=el(lane,'a','','card');a.href=repo+'/issues/'+t.number
+ const top=el(a,'div','','row');el(top,'small',t.id+' · '+t.team);el(top,'span',t.priority,t.priority);el(a,'b',t.title)
+ }
+ })
+}
+function showJobs(jobs=[]){
+ $('jobs').replaceChildren()
+ for(const [key,name] of Object.entries(teams)){
+ const job=jobs.find(x=>x.name===key),st=job?.conclusion||job?.status
+ const box=el($('jobs'),'article','',st||'')
+ const a=el(box,'a');a.href=job?repo+'/actions/runs/'+job.run_id+'/job/'+job.id:repo+'/actions/workflows/team.yml'
+ el(a,'b',name+' ↗');el(a,'p',states[st]||st||'Nəticə yoxdur')
+ const active=job?.steps?.find(s=>s.status==='in_progress'||s.conclusion==='failure')
+ el(a,'small',active?.name|| (job?.completed_at&&job.started_at?Math.round((Date.parse(job.completed_at)-Date.parse(job.started_at))/1000)+' san':'GitHub Actions'))
+ }
+}
+async function load(){
+ if($('refresh').disabled)return
+ $('refresh').disabled=true
+ try{
+ tasks=await get('tasks.json')
+ const [is,rs]=await Promise.allSettled([get(api+'/issues?state=all&creator=vRUZIx&per_page=100'),get(api+'/actions/workflows/team.yml/runs?branch=main&per_page=30')])
+ let missing=false
+ cards=tasks.map(t=>{
+ const x=is.value?.find(x=>x.number===t.number),ls=x?.labels.map(l=>l.name)||[]
+ if(!x)missing=true
+ return {...t,title:x?.title.replace(/^MT-\d+ · /,'')||t.title,priority:ls.find(l=>/^P[0-3]$/.test(l))||t.priority,lane:x?.state==='closed'?3:(x?ls.includes('mt:hold'):t.hold)?2:ls.includes('mt:next')?0:1}
+ }).sort((a,b)=>a.priority.localeCompare(b.priority)||a.number-b.number)
+ board()
+ const run=rs.value?.workflow_runs.find(r=>r.event!=='issues')
+ $('run').href=run?repo+'/actions/runs/'+run.id:repo+'/actions/workflows/team.yml'
+ $('run').textContent=run?'#'+run.run_number+' · '+new Date(run.created_at).toLocaleString('az')+' ↗':'İcralar ↗'
+ showJobs()
+ const jobs=run?(await get(api+'/actions/runs/'+run.id+'/jobs')).jobs:[]
+ showJobs(jobs)
+ const queue=jobs.find(j=>j.name==='Queue')
+ $('msg').textContent=(missing?'Bəzi kartlar ilkin siyahıdandır. ': 'GitHub · ')+new Date().toLocaleTimeString('az')+' · İş bölgüsü — '+(states[queue?.conclusion||queue?.status]||'nəticə yoxdur')
+ }catch(e){$('msg').textContent='Yeniləmə alınmadı. GitHub Actions linkini aç və ya sonra yenilə.'}
+ finally{$('refresh').disabled=false}
+}
+$('refresh').onclick=load;$('filter').onchange=board;load();setInterval(()=>{if(!document.hidden)load()},300000)
+</script></html>

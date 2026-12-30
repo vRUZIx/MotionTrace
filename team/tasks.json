@@ -1,0 +1,114 @@
+[
+  {
+    "id": "MT-01",
+    "number": 1,
+    "title": "Render bazasının müddətini yoxla",
+    "team": "Data",
+    "priority": "P0",
+    "hold": true
+  },
+  {
+    "id": "MT-02",
+    "number": 2,
+    "title": "Canlı saytda tam məşq sınağı",
+    "team": "QA",
+    "priority": "P0",
+    "hold": false
+  },
+  {
+    "id": "MT-03",
+    "number": 3,
+    "title": "Zəif Android telefonunda 12 hərəkət",
+    "team": "Camera",
+    "priority": "P0",
+    "hold": true
+  },
+  {
+    "id": "MT-04",
+    "number": 4,
+    "title": "Pasiyent məlumatlarına giriş yoxlaması",
+    "team": "QA",
+    "priority": "P0",
+    "hold": false
+  },
+  {
+    "id": "MT-05",
+    "number": 5,
+    "title": "Adaptiv performans rejimi",
+    "team": "Camera",
+    "priority": "P1",
+    "hold": false
+  },
+  {
+    "id": "MT-06",
+    "number": 6,
+    "title": "Aşağı FPS-də itən təkrarlar",
+    "team": "Camera",
+    "priority": "P1",
+    "hold": false
+  },
+  {
+    "id": "MT-07",
+    "number": 7,
+    "title": "Reabilitasiya meyarlarının ekspert yoxlaması",
+    "team": "Product",
+    "priority": "P1",
+    "hold": true
+  },
+  {
+    "id": "MT-08",
+    "number": 8,
+    "title": "Məxfilik və hesabın silinməsi",
+    "team": "QA",
+    "priority": "P1",
+    "hold": false
+  },
+  {
+    "id": "MT-09",
+    "number": 9,
+    "title": "Pilot istifadəçi sınağı",
+    "team": "Product",
+    "priority": "P1",
+    "hold": true
+  },
+  {
+    "id": "MT-10",
+    "number": 10,
+    "title": "Mobil brauzer və bağlantı sınaqları",
+    "team": "QA",
+    "priority": "P1",
+    "hold": false
+  },
+  {
+    "id": "MT-11",
+    "number": 11,
+    "title": "Sınaq hesablarını siyahıya al",
+    "team": "QA",
+    "priority": "P2",
+    "hold": false
+  },
+  {
+    "id": "MT-12",
+    "number": 12,
+    "title": "Qısa məhsul demosu",
+    "team": "Product",
+    "priority": "P3",
+    "hold": false
+  },
+  {
+    "id": "MT-13",
+    "number": 13,
+    "title": "Resend ilə ümumi e-poçt göndərişi",
+    "team": "QA",
+    "priority": "P1",
+    "hold": true
+  },
+  {
+    "id": "MT-14",
+    "number": 14,
+    "title": "Lemon Squeezy ödənişləri",
+    "team": "Product",
+    "priority": "P1",
+    "hold": true
+  }
+]

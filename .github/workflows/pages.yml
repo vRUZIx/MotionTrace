@@ -25,6 +25,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node pages.test.cjs
+      - run: mkdir -p pwa/team && cp team/index.html team/tasks.json pwa/team/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: pwa
