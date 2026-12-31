@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "cloud": "node build.cjs --cloud && node server.cjs",
-    "test:cloud": "node build.cjs --cloud && node progress.test.cjs && node cloud.test.cjs",
+    "test:sync": "node build.cjs --cloud && node sync.browser.cjs",
+    "test:cloud": "node build.cjs --cloud && node backend/test.cjs && node progress.test.cjs && node cloud.test.cjs",
     "build": "node build.cjs",
     "start": "node build.cjs && node host.cjs",
     "test": "node test.cjs && node diary.test.cjs && node daily.test.cjs && node form.test.cjs && node balance.test.cjs && node voice.test.cjs && node demo.test.cjs && node counting.test.cjs && node camera.test.cjs"
@@ -14,6 +15,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "^0.6.4",
+    "playwright-core": "^1.62.1"
   }
 }

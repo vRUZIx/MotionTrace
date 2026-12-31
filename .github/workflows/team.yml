@@ -48,3 +48,6 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run isolated checks
         run: node team/check.cjs ${{ matrix.team }}
+      - name: Verify consent and panel sync in two Chrome sessions
+        if: matrix.team == 'Data'
+        run: node sync.browser.cjs

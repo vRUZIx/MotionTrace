@@ -67,7 +67,14 @@
    $('verifyPro').hidden=approved;
    $('applyPro').hidden=state==='pending';
    put('proStatus',state==='pending'?'Müraciətin yoxlanılır. Qərar burada görünəcək.':state==='rejected'?'Təsdiq verilmədi. '+net.user.review_note+' Məlumatları yeniləyib müraciəti təkrar göndərə bilərsən.':'Pasiyent panelinə giriş üçün müraciəti doldur.');
-   if(!approved)return
+   rx.syncAccess(approved?net.patients:[]);
+   if(!approved){
+    chosen=null;drafts.clear();
+    $('netList').replaceChildren();$('netView').replaceChildren();
+    $('netText').value='';$('composeNet').hidden=true;
+    put('codeOut','');
+    return
+   }
   }
   if(!pro){
    const l=net.link;rx.patient(l);

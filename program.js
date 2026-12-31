@@ -40,7 +40,14 @@ function programUI(pro,refresh){
   items.append(f);count()
  }
  $('rxAdd').onclick=()=>add();
- $('rxCancel').onclick=()=>dialog.close();
+ function clearEditor(){
+  target=null;
+  if(dialog.open)dialog.close();
+  $('rxForm').reset();items.replaceChildren();
+  put('rxHeading','');put('rxError','');
+ }
+ dialog.addEventListener('close',()=>{if(!dialog.open)clearEditor()});
+ $('rxCancel').onclick=clearEditor;
  function open(p){
   target={link:p.id,rev:p.program_rev};
   const v=p.program;
@@ -52,7 +59,7 @@ function programUI(pro,refresh){
   dialog.showModal();dialog.scrollTop=0
  }
  $('rxForm').onsubmit=async e=>{
-  e.preventDefault();
+  e.preventDefault();if(!target)return;
   const program={title:$('rxTitle').value,start:$('rxStart').value,end:$('rxEnd').value,
    days:week.filter(el=>el.checked).map(el=>+el.value),
    items:Array.from(items.children,f=>Object.fromEntries(Array.from(f.querySelectorAll('[name]'),el=>[el.name,el.type==='number'?el.valueAsNumber:el.value])))};
@@ -108,6 +115,9 @@ function programUI(pro,refresh){
   })
  }
  return {
+  syncAccess(patients){
+   if(target&&!patients.some(p=>p.id===target.link))clearEditor()
+  },
   patient(l){
    guided.sync(l);panel.replaceChildren();panel.hidden=!l?.program;
    if(panel.hidden)return;
