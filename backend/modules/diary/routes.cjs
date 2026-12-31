@@ -1,6 +1,6 @@
 'use strict';
 const { check, validText } = require('../../shared/validation.cjs');
-module.exports = function diaryRoutes({ query }) {
+module.exports = function diaryRoutes({ query, events }) {
   async function save({ a, id, send }) {
     const d = a.diary;
     check(
@@ -26,11 +26,12 @@ module.exports = function diaryRoutes({ query }) {
       params.push(link, revision);
     }
     const [result] = await query(
-      'UPDATE members SET diary=$1,rev=rev+1 WHERE id=$2 AND rev=$3' + guard + ' RETURNING rev',
+      'UPDATE members SET diary=$1,rev=rev+1 WHERE id=$2 AND rev=$3' + guard + ' RETURNING rev, (SELECT specialist FROM links WHERE patient=$2) AS specialist',
       ...params,
     );
     check(result, 409, 'Gündəlik başqa cihazda dəyişib. Səhifəni yenilə.');
-    return send(result);
+    events.changed(id, result.specialist);
+    return send({rev:result.rev});
   }
   return [['/save', 'patient', save]];
 };

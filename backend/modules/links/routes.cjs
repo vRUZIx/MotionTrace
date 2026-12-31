@@ -2,7 +2,7 @@
 const { check, validText } = require('../../shared/validation.cjs');
 const crypto = require('node:crypto');
 const { uid, digest } = require('../../shared/credentials.cjs');
-module.exports = function linksRoutes({ query, limit }) {
+module.exports = function linksRoutes({ query, limit, events }) {
   async function invite({ id, user, send }) {
     const [usage] = await query('SELECT count(*) AS total FROM links WHERE specialist=$1', id);
     check(+usage.total < user.capacity, 409, 'Pasiyent limitinə çatmısan.');
@@ -18,13 +18,14 @@ module.exports = function linksRoutes({ query, limit }) {
     check(validText(a.body, 1500));
     limit('reply' + id, 120);
     const r = await query(
-      'INSERT INTO replies(id,link,body) SELECT $1,id,$2 FROM links WHERE specialist=$3 AND id=$4 AND EXISTS(SELECT 1 FROM members WHERE id=links.patient AND NOT suspended) RETURNING id',
+      'INSERT INTO replies(id,link,body) SELECT $1,id,$2 FROM links WHERE specialist=$3 AND id=$4 AND EXISTS(SELECT 1 FROM members WHERE id=links.patient AND NOT suspended) RETURNING (SELECT patient FROM links WHERE id=$4) AS patient',
       uid(),
       a.body.trim(),
       id,
       a.link,
     );
     check(r.length, 403);
+    events.changed(id, r[0].patient);
     return send({ ok: true });
   }
   async function connect({ path, id, a, send }) {
@@ -50,11 +51,12 @@ module.exports = function linksRoutes({ query, limit }) {
       a.span === true,
     );
     check(r.length, 409);
+    events.changed(id, m.id);
     return send({ ok: true });
   }
   async function privacy({ id, a, send }) {
     const r = await query(
-      'UPDATE links SET pain=$1,notes=$2,span=$5 WHERE patient=$3 AND id=$4 RETURNING id',
+      'UPDATE links SET pain=$1,notes=$2,span=$5 WHERE patient=$3 AND id=$4 RETURNING specialist',
       a.pain === true,
       a.notes === true,
       id,
@@ -62,15 +64,17 @@ module.exports = function linksRoutes({ query, limit }) {
       a.span === true,
     );
     check(r.length, 403);
+    events.changed(id, r[0].specialist);
     return send({ ok: true });
   }
   async function unlink({ a, id, send }) {
     const r = await query(
-      'DELETE FROM links WHERE id=$1 AND (patient=$2 OR specialist=$2) RETURNING id',
+      'DELETE FROM links WHERE id=$1 AND (patient=$2 OR specialist=$2) RETURNING patient, specialist',
       a.link,
       id,
     );
     check(r.length, 403);
+    events.changed(r[0].patient, r[0].specialist);
     return send({ ok: true });
   }
   return [

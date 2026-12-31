@@ -8,6 +8,12 @@ const suites = readdirSync(dir, { recursive: true })
   .map((file) => path.join(dir, file));
 execFileSync(
   process.execPath,
-  ['--test', '--test-concurrency=4', path.join(__dirname, 'contracts.test.cjs'), ...suites],
+  [
+    '--test',
+    '--test-concurrency=4',
+    path.join(__dirname, 'contracts.test.cjs'),
+    path.join(__dirname, 'http/events.test.cjs'),
+    ...suites,
+  ],
   { stdio: 'inherit' },
 );

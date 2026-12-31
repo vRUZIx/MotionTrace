@@ -24,3 +24,9 @@ Use a separate branch or worktree for each concurrent change. Keep feature code 
 - Shared policies live in shared/. In particular, reports and dashboard must both use the same privacy projection. Cross-feature imports are checked in contracts.test.cjs. Inject dependencies through the composition root rather than importing a sibling feature.
 - Coordinate changes to contracts.test.cjs, database.cjs, shared/, http/, mail.cjs and the registry. Keep migration order stable. Preserve the shared password gate across authentication and admin actions. Root admin.cjs and report.cjs remain compatibility exports.
 - Run node backend/test.cjs for parallel unit and route tests. Run npm run test:cloud for the complete local API suite, npm test for the client, and node team/check.cjs Product for Pages and queue checks. Do not run multiple builds into the same generated files in one checkout.
+
+## Panel updates
+
+GET /events uses the existing session cookie. Only ready, changed and pulse signals travel on the stream. A change triggers a fresh permission-checked POST /state. Notifications are sent after successful writes, including to both former participants on unlink. The browser resynchronizes after reconnect, periodically while connected and every six seconds during fallback. Hidden tabs disconnect.
+
+The hub is local to one Node process. Keep a single instance for instant delivery. Before scaling to multiple processes, bridge invalidations with PostgreSQL LISTEN/NOTIFY or another shared channel and retain reconnect reconciliation. Never include patient data in event payloads.

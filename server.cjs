@@ -6,6 +6,7 @@ const limits = require('./backend/http/limits.cjs');
 const router = require('./backend/http/router.cjs');
 const httpServer = require('./backend/http/server.cjs');
 const modules = require('./backend/modules/index.cjs');
+const eventHub = require('./backend/http/events.cjs');
 const session = require('./backend/modules/auth/session.cjs');
 async function create(db, origin, testMailer) {
   const query = await database(db);
@@ -18,8 +19,10 @@ async function create(db, origin, testMailer) {
     hashGate: { busy: false },
     mail: mail(query, origin, testMailer),
   };
+  services.lookup = session(services);
+  services.events = eventHub(services.lookup);
   const dispatch = router(modules.flatMap((register) => register(services)));
-  return httpServer({ ...services, lookup: session(services) }, dispatch);
+  return httpServer(services, dispatch);
 }
 module.exports = create;
 if (require.main === module) {

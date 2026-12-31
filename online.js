@@ -124,7 +124,7 @@
     latest=key;net={...data,rev:net.rev};paint()
    }
    notice('Sinxronlaşdırıldı · '+new Date().toLocaleTimeString('az-AZ'))
-  }catch(e){notice('Əlaqə kəsildi. Yenidən yoxlanılır…',true)}
+  }catch(e){notice('Əlaqə kəsildi. Yenidən yoxlanılır…',true);return false}
  }
  function action(id,fn){$(id).onclick=async()=>{
   $(id).disabled=true;seq++;
@@ -152,7 +152,6 @@
   await netCall('reply',{link,body});drafts.delete(link);latest='';await refresh()
  });
  window.addEventListener('diarySaved',paint);
- paint();refresh();setInterval(()=>{if(!document.hidden)refresh()},6000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ paint();startRealtime(refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 })();

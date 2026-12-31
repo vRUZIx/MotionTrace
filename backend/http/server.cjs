@@ -4,7 +4,7 @@ const http = require('node:http'),
 const { check } = require('../shared/validation.cjs');
 const { digest } = require('../shared/credentials.cjs');
 const file = (n) => fs.readFileSync(n, 'utf8').replace(/\r/g, '');
-module.exports = function httpServer({ origin, query, lookup }, dispatch) {
+module.exports = function httpServer({ origin, query, lookup, events }, dispatch) {
   const online = file('cloud.html').replace(
     'Gündəlik yalnız bu brauzerdə saxlanır. Video saxlanmır. Məlumatlar şifrələnməyib. Sayt məlumatlarını silsən, gündəlik itə bilər. Cihaz dəyişəndə həmin nüsxəni bərpa et.',
     'Hesab gündəliyi serverdə saxlanır. Video cihazda qalır. Test bazası müvəqqətidir.',
@@ -47,6 +47,11 @@ module.exports = function httpServer({ origin, query, lookup }, dispatch) {
           ?.split('=')[1] || '',
       );
       const user = await lookup(sid);
+      if (req.method === 'GET' && path === '/events') {
+        check(!req.headers.origin || req.headers.origin === origin, 403);
+        check(user, 401);
+        return events.subscribe(res, user.id, sid);
+      }
       if (req.method === 'GET' && path === '/admin') {
         if (!user) return send(login, 200, true);
         check(user.admin, 403, 'Admin girişi tələb olunur.');

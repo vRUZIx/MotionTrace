@@ -15,6 +15,9 @@ async function test() {
     await once(server, 'listening');
     browser = await chromium.launch({ channel: 'chrome' });
     const errors = [];
+    assert.equal((await fetch(origin + '/events')).status, 401);
+    const streams = new Set();
+    const signals = new Set();
     let loads = 0;
     async function open(role, label) {
       const context = await browser.newContext();
@@ -28,6 +31,19 @@ async function test() {
           "UPDATE members SET review_state='approved',verified=true WHERE role='specialist'",
         );
       const page = await context.newPage();
+      page.on('response', (response) => {
+        if (
+          response.url() === origin + '/events' &&
+          response.status() === 200 &&
+          response.headers()['content-type']?.startsWith('text/event-stream')
+        )
+          streams.add(role);
+      });
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Network.enable');
+      cdp.on('Network.eventSourceMessageReceived', (event) => {
+        if (event.data === 'changed') signals.add(role);
+      });
       page.on('pageerror', (err) => {
         console.error(err.message);
         errors.push(err.message);
@@ -83,6 +99,9 @@ async function test() {
     assert.doesNotMatch(await m.textContent('body'), /DemoPatient|DemoPlan|DemoExercise/);
     assert.deepEqual(errors, []);
     assert.equal(loads, 2);
+    assert.equal(streams.size, 2);
+    assert.equal(signals.size, 2);
+    console.log('PASS both roles received live SSE invalidations');
     console.log('PASS unlink cleared patient, editor and draft without reload');
   } finally {
     await browser?.close();
