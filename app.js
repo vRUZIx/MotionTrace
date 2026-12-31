@@ -3,13 +3,20 @@ const $=id=>document.getElementById(id), video=$('video'),ctx=$('view').getConte
 const assets=__ASSETS__;
 const mint='#5ce3be',white='#e4fff7',muted='#86aaa5';
 let modelPromise,mode='idle',paused=false,gen=0,url,raf,lastTime=-1,rows=[],counter=new Counter(),demoTime=0,lastTick=0;
-function bytes(key){return Uint8Array.from(atob(assets[key]),c=>c.charCodeAt(0))}
-function blobURL(key,type){return URL.createObjectURL(new Blob([bytes(key)],{type}))}
+async function assetBytes(key){
+ if(!assets.remote)return Uint8Array.from(atob(assets[key]),c=>c.charCodeAt(0));
+ const response=await fetch(assets[key]);
+ if(!response.ok)throw Error('Model faylı yüklənmədi. İnterneti yoxla və yenidən sına.');
+ return new Uint8Array(await response.arrayBuffer())
+}
 async function createModel(){
- const js=blobURL('bundle','text/javascript'),loader=blobURL('loader','text/javascript'),wasm=blobURL('wasm','application/wasm');
- const {PoseLandmarker}=await import(js);
- return PoseLandmarker.createFromOptions({wasmLoaderPath:loader,wasmBinaryPath:wasm},
- {baseOptions:{modelAssetBuffer:bytes('model')},runningMode:'VIDEO',numPoses:1});
+ const [bundle,loader,wasm,model]=await Promise.all(['bundle','loader','wasm','model'].map(assetBytes));
+ const urls=[bundle,loader,wasm].map((data,i)=>URL.createObjectURL(new Blob([data],{type:i===2?'application/wasm':'text/javascript'})));
+ try{
+  const {PoseLandmarker}=await import(urls[0]);
+  return await PoseLandmarker.createFromOptions({wasmLoaderPath:urls[1],wasmBinaryPath:urls[2]},
+  {baseOptions:{modelAssetBuffer:model},runningMode:'VIDEO',numPoses:1})
+ }finally{urls.forEach(url=>URL.revokeObjectURL(url))}
 }
 function status(s,bad=false){$('state').textContent=s;$('state').className=bad?'warn':''}
 function line(context,pts,color,w){

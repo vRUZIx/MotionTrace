@@ -51,3 +51,6 @@ jobs:
       - name: Verify consent and panel sync in two Chrome sessions
         if: matrix.team == 'Data'
         run: node sync.browser.cjs
+      - name: Check offline model delivery and the portable build
+        if: matrix.team == 'Data'
+        run: node build.cjs && node assets.browser.cjs

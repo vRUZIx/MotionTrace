@@ -43,7 +43,29 @@ setupBalance();setupSpeaker();refreshCoach();render();show('home');
 const guide='Android · Chrome menyusundan tətbiqi quraşdır. iPhone · Safari-də Paylaş → Ana ekrana əlavə et.';
 put('offline','Bu fayl versiyasıdır. Telefona quraşdırmaq üçün HTTPS ilə açılmış mobil versiya lazımdır.');
 if(typeof net!=='undefined')put('offline','Hesab və sinxronizasiya üçün internet lazımdır.');else if(location.protocol!=='file:'){
- put('offline',guide+' Oflayn fayllar hazırlanır…');
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>put('offline',guide+' Oflayn fayllar hazırdır.')).catch(()=>put('offline','Oflayn quraşdırma alınmadı. HTTPS bağlantısını yoxla.'));
+ put('offline',guide+' Oflayn gündəlik hazırlanır…');
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
+ .then(()=>navigator.serviceWorker.ready)
+ .then(reg=>{
+  const button=document.createElement('button');
+  button.type='button';button.id='downloadModels';button.hidden=true;
+  button.textContent='Moti və AI-ni oflayn saxla';
+  $('offline').after(button);
+  function inspect(download){
+   const channel=new MessageChannel();
+   button.disabled=true;
+   if(download)put('offline','Moti və AI faylları yüklənir…');
+   const timer=setTimeout(()=>finish('error'),120000);
+   function finish(state){
+    clearTimeout(timer);channel.port1.close();
+    button.hidden=state==='ready';button.disabled=false;
+    put('offline',guide+' '+(state==='ready'?'Gündəlik, Moti və AI oflayn istifadəyə hazırdır.':state==='missing'?'Gündəlik oflayn hazırdır. Kamera və 3D faylları ilk istifadədə yüklənir.':'Model faylları saxlanmadı. İnterneti və boş yaddaşı yoxla.'))
+   }
+   channel.port1.onmessage=e=>finish(e.data);
+   reg.active.postMessage(download?'save-models':'check-models',[channel.port2])
+  }
+  button.onclick=()=>inspect(true);
+  inspect(false)
+ }).catch(()=>put('offline','Oflayn quraşdırma alınmadı. HTTPS bağlantısını yoxla.'));
  else put('offline','Bu brauzerdə oflayn quraşdırma əlçatan deyil.')
 }

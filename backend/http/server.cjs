@@ -3,6 +3,7 @@ const http = require('node:http'),
   fs = require('node:fs');
 const { check } = require('../shared/validation.cjs');
 const { digest } = require('../shared/credentials.cjs');
+const staticAssets=require('../../assets.cjs');
 const file = (n) => fs.readFileSync(n, 'utf8').replace(/\r/g, '');
 module.exports = function httpServer({ origin, query, lookup, events }, dispatch) {
   const online = file('cloud.html').replace(
@@ -35,6 +36,7 @@ module.exports = function httpServer({ origin, query, lookup, events }, dispatch
           (secure ? '; Secure' : ''),
       );
     try {
+      if(staticAssets.serve(req,res))return;
       const path = req.url.split('?')[0];
       if (path === '/health') {
         await query('SELECT 1');

@@ -1,5 +1,5 @@
-function humanRig(T,scene){
- const data=Uint8Array.from(atob('__HUMAN__'),c=>c.charCodeAt(0)),v=new DataView(data.buffer),size=v.getUint32(12,true);
+function humanRig(T,scene,data){
+ const v=new DataView(data.buffer),size=v.getUint32(12,true);
  const doc=JSON.parse(new TextDecoder().decode(data.subarray(20,20+size)));
  const buf=i=>{const part=doc.bufferViews[i],k=28+size+(part.byteOffset||0);return data.slice(k,k+part.byteLength).buffer};
  const tex=i=>{const u=URL.createObjectURL(new Blob([buf(i)],{type:'image/jpeg'})),m=new T.TextureLoader().load(u,()=>URL.revokeObjectURL(u));m.flipY=false;return m};

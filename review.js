@@ -91,11 +91,21 @@ const motionReview=window.motionReview=(()=>{
  document.body.append(dlg);
  let clockTime,session,objectURL,actor,playing=false,rate=1,clock,id,original,index,drag;
  function halt(){playing=false;cancelAnimationFrame(id);v.pause();$('mtPlay').textContent='Oynat'}
+ let waitingForRig=false;
  function draw(t,seek=false){
   range.value=t;$('mtTime').textContent=t.toFixed(1)+' / '+Number(range.max).toFixed(1)+' s';
   if(original){if(seek)v.currentTime=t;return}
   let ok=true,partial=0;
   try{
+   if(!rigData){
+    if(!waitingForRig){
+     waitingForRig=true;cv.style.visibility='hidden';$('mtGap').textContent='Moti 3D yüklənir…';
+     loadRig().then(()=>{if(dlg.open&&!original)draw(+range.value,true)}).catch(()=>{
+      halt();$('mtGap').textContent='Moti yüklənmədi. İnterneti yoxla və yenidən sına.'
+     }).finally(()=>{waitingForRig=false})
+    }
+    return
+   }
    actor??=createAthlete(cv);
    if(session.demo)actor.pose(t,session);
    else{

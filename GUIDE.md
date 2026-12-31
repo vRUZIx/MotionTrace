@@ -16,7 +16,7 @@ Ritm və amplituda CV-si təkrarlar arasındakı zamanın və 2D bucaq dəyişm�
 pwa qovluğundakı faylları eyni qovluqda ayrıca, etibar etdiyin HTTPS saytında yerləşdir. index.html başlanğıc faylı olmalıdır. sw.js JavaScript, manifest.webmanifest application/manifest+json kimi təqdim olunmalıdır. Şəxsi JSON nüsxəsini sayta yükləmə.
 - Android-də ünvanı Chrome ilə açıb menyudan tətbiqi quraşdır və ya ana ekrana əlavə et.
 - iPhone-da Safari ilə açıb Paylaş menyusundan Ana ekrana əlavə et seç. Təklif olunarsa veb tətbiq kimi açmağı aktivləşdir.
-- Ana ekrandan ilk açılışı internetlə et. Telefonda quraşdırma və məxfilik bölməsində oflayn faylların hazır olduğunu yoxla. Kamera üçün icazə lazımdır. Analiz üçün WebAssembly SIMD dəstəyi lazımdır.
+- Ana ekrandan ilk açılışı internetlə et. “Telefonda quraşdırma və məxfilik” bölməsində “Moti və AI-ni oflayn saxla” düyməsini seç və hazır bildirişini gözlə. Əks halda hər model ilk istifadədə internetlə yüklənir. Kamera üçün icazə lazımdır. Analiz üçün WebAssembly SIMD dəstəyi lazımdır.
 - Qeydlər yerli brauzer yaddaşındadır. Avtomatik sinxronizasiya yoxdur. Tarixçə → JSON yüklə ilə mütəmadi nüsxə yarat. Fayl şifrəsizdir. Bərpa hazırkı qeydləri əvəz edir. Brauzer, cihaz və ya sayt ünvanı dəyişəndə nüsxəni yeni tətbiqdə bərpa et.
 - Quraşdırma sənədi https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable
 

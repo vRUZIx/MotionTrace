@@ -2,7 +2,7 @@ function createAthlete(canvas=$('orbit')){
  const T=window.THREE,V=(...xyz)=>new T.Vector3(...xyz),scene=new T.Scene();
  const render=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
  render.setSize(1152,720,false);render.setClearColor(0x102c35);
- const human=humanRig(T,scene);
+ const human=humanRig(T,scene,rigData);
  const cam=new T.OrthographicCamera(-1.74,1.74,1.0875,-1.0875,.01,30);
  const backdrop=document.createElement('canvas');backdrop.width=512;backdrop.height=320;
  const brushBg=backdrop.getContext('2d'),glow=brushBg.createRadialGradient(264,130,5,256,175,307);
@@ -185,11 +185,45 @@ function createAthlete(canvas=$('orbit')){
 }
 let athlete3D,flatMode=false,drag3D=null;
 const orbit=$('orbit'),angles=$('angles');
+let rigData,loadingRig,threeReady;
+function loadThree(){
+ if(window.THREE)return Promise.resolve();
+ return threeReady??=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=assets.three;
+  script.onload=()=>window.THREE?resolve():reject(Error('Three.js'));
+  script.onerror=()=>reject(Error('Three.js'));
+  document.head.append(script)
+ }).catch(e=>{threeReady=null;throw e})
+}
+function loadRig(){
+ return loadingRig??=Promise.all([assetBytes('human'),loadThree()]).then(([data])=>{
+  rigData=data
+ }).catch(error=>{loadingRig=null;throw error})
+}
+let orbitPending=false;
+function prepareRig(){
+ if(orbitPending)return;
+ orbitPending=true;
+ loadRig().then(()=>{
+  if(mode!=='idle'&&!flatMode)updateOrbit(Math.max(lastTime,0))
+ }).catch(()=>{
+  if(mode==='idle'||flatMode)return;
+  flatMode=true;orbit.hidden=true;
+  $('flat').textContent='Moti 3D';
+  $('orbitHelp').textContent='3D modeli yüklənmədi. İnterneti yoxla və Moti 3D düyməsinə toxun.'
+ }).finally(()=>{orbitPending=false})
+}
 function updateOrbit(t){
  angles.hidden=mode==='idle';orbit.hidden=angles.hidden||flatMode;
  $('flat').textContent=mode==='demo'?'2D':flatMode?'Moti 3D':'Orijinal';
  $('orbitHelp').textContent=mode==='demo'?motion($('routine').value||selected(),t).source+(currentProfile()?.metric?' · Modeli sürüşdürüb çevir.':' · Videodan uyğunlaşdırılıb. Modeli sürüşdürüb çevir.'):'Tam bədəni göstərən video və ya kamera ilə Moti 3D-ni seç.';
  $('flat').setAttribute('aria-pressed',String(flatMode));
+ if(!orbit.hidden&&!rigData){
+  orbit.hidden=true;
+  $('orbitHelp').textContent='Moti 3D yüklənir…';
+  prepareRig();return
+ }
  if(flatMode&&mode==='demo')$('tag').textContent='DEMO · 2D';if(!orbit.hidden)try{athlete3D??=createAthlete();if(mode==="demo")athlete3D.pose(t);else if(!athlete3D.follow(realPose,t)){orbit.hidden=true;$('orbitHelp').textContent="Bütün bədən görünməlidir. İzləmə bərpa olunanda Moti 3D görünəcək."}else $('orbitHelp').textContent="Videodan təxmini 3D poza · Görüntünü sürüşdürüb çevir."}
  catch(err){console.error(err);orbit.hidden=true;flatMode=true;$('orbitHelp').textContent='3D açılmadı. WebGL dəstəyini yoxla.'}
 }
